@@ -20,6 +20,20 @@
   ['x_golf','Mini Golf','Sport','Envoie la balle dans le trou avec le moins de coups.','#57b77b','#237050','Clique sur la balle, tire en arrière et relâche pour la lancer.'],
   ['x_pile','Tour de blocs','Arcade','Empile les blocs mobiles pour construire la tour.','#bd75ec','#7640b6','Clique ou appuie sur Espace pour poser un bloc.']
  ];
+ const missions=[
+  ['Territoires', 'flood', 'Frontière d’azur|Vallée rouge|Archipel solaire|Plateau givré|Cap émeraude|Dunes violettes|Delta côtier|Cité des brumes|Colline boréale|Îles corail', 'Relie les régions de même couleur depuis ton territoire.', 'Choisis une couleur en bas pour agrandir ton territoire. Remplis la carte en 18 coups.'],
+  ['Ravitaillement', 'pipes', 'Port du Nord|Station désert|Bastion bleu|Dépôt lunaire|Route des pins|Avant-poste côtier|Camp du glacier|Gare solaire|Fort des dunes|Baie refuge', 'Reconnecte les conduites du dépôt à la base.', 'Clique sur les cases pour tourner les conduites. Relie le départ à l’arrivée.'],
+  ['Convoi', 'convoy', 'Route polaire|Passage du canyon|Autoroute grise|Piste de sable|Pont des brumes|Route des collines|Couloir côtier|Chemin nocturne|Piste rouge', 'Guide le convoi entre les obstacles.', 'Flèches gauche et droite ou touche un côté de la piste. Évite les obstacles pendant 45 secondes.'],
+  ['Évacuation', 'rescue', 'Village côtier|Île du vent|Quartier givré|Station verte|Cité solaire|Port des nuages|Camp des pins|Vallée orange|Refuge boréal', 'Ramène les balises de secours au refuge.', 'Flèches ou ZQSD pour bouger. Collecte les balises dorées puis ramène-les au refuge vert.'],
+  ['Bouclier', 'shield', 'Dôme azur|Station rouge|Base orbitale|Refuge lunaire|Ville émeraude|Port violet|Dôme polaire|Cité corail|Avant-poste solaire', 'Protège le centre des débris avec un bouclier tournant.', 'Flèches gauche et droite ou touche un côté pour tourner le bouclier. Intercepte les débris.'],
+  ['Transmission', 'memory', 'Signal boréal|Relais côtier|Station rouge|Code solaire|Réseau des dunes|Signal des pins|Relais violet|Station givrée|Canal émeraude', 'Mémorise les signaux de la mission.', 'Observe les quatre signaux puis reproduis la suite en touchant les cases.'],
+  ['Gestion de base', 'budget', 'Camp du Nord|Base désert|Port solaire|Refuge givré|Station des pins|Dôme vert|Cité du delta|Bastion violet|Camp côtier', 'Répartis les ressources pour satisfaire les besoins de la base.', 'Ajuste les trois réserves avec les boutons − et +, puis valide la répartition demandée.'],
+  ['Relais', 'route', 'Montagne bleue|Zone des brumes|Plateau solaire|Île givrée|Frontière verte|Canyon rouge|Désert violet|Baie boréale|Côte corail', 'Trouve le chemin jusqu’au relais en évitant les zones fermées.', 'Flèches ou ZQSD pour atteindre la sortie dorée. Les cases sombres sont interdites.']
+ ];
+ missions.forEach(([kind,mode,names,desc,help],m)=>names.split('|').forEach((name,i)=>{
+  let colors=[['#329c94','#17616e'],['#dc9554','#885533'],['#648ad8','#3a4b9d'],['#a176d4','#603a95']][(m+i)%4];
+  list.push(['w_'+mode+'_'+i,kind+' · '+name,'Stratégie',desc,...colors,help]);
+ }));
  const catalog=list.map(([id,title,cat,desc,a,b,help])=>({id,title,cat,desc,colors:[a,b],help}));
  if(typeof module!=='undefined'&&module.exports)module.exports=catalog;
  else root.MAMA_EXTRA_GAMES=catalog;

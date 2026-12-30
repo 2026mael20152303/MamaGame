@@ -1,4 +1,6 @@
 let current=null, engine=null, raf=0, pendingSave=0;
+const isArcade=id=>typeof id==='string'&&(id.startsWith('x_')||id.startsWith('w_'));
+const arcadeFor=id=>id.startsWith('w_')?MissionArcade:ExtraArcade;
 const W=600,H=360;
 function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function rand(n){return Math.floor(Math.random()*n)}
@@ -25,10 +27,12 @@ function startEngine(){
  let canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;canvas.tabIndex=0;area.append(canvas);
  let ctx=canvas.getContext('2d');engine={score:0,ctx,canvas,keys:{},last:0,elapsed:0,ended:false,id:current};
  let e=engine;
- if(current.startsWith('x_')){
-  e=engine=Object.assign(ExtraArcade.start(current),{ctx,canvas});
+ if(isArcade(current)){
+  e=engine=Object.assign(arcadeFor(current).start(current),{ctx,canvas});
   $('instructions').textContent=getGame(current).help;
-  if(['x_rugby','x_laby','x_2048','x_etoiles'].includes(current))addPad([['↑','up'],['←','left'],['↓','down'],['→','right'],...(current==='x_rugby'?[['Sprint','space']]:[])]);
+  if(current.startsWith('w_route_')||current.startsWith('w_rescue_'))addPad([['↑','up'],['←','left'],['↓','down'],['→','right']]);
+  else if(current.startsWith('w_convoy_')||current.startsWith('w_shield_'))addPad([['←','left'],['→','right']]);
+  else if(['x_rugby','x_laby','x_2048','x_etoiles'].includes(current))addPad([['↑','up'],['←','left'],['↓','down'],['→','right'],...(current==='x_rugby'?[['Sprint','space']]:[])]);
   else if(['x_course','x_nuages','x_orbite'].includes(current))addPad([['←','left'],['→','right']]);
   else if(['x_vol','x_gravite','x_basket','x_chrono','x_pile'].includes(current))addPad([['Action','space']]);
  }else if(current==='snake'){
@@ -54,13 +58,13 @@ function startEngine(){
  }
  canvas.addEventListener('pointerdown',ev=>{canvas.setPointerCapture(ev.pointerId);pointer(ev,true)});
  canvas.addEventListener('pointermove',ev=>pointer(ev,false));
- canvas.addEventListener('pointerup',ev=>{if(engine?.id.startsWith('x_')){let p=canvas.getBoundingClientRect();ExtraArcade.pointer(engine,(ev.clientX-p.left)*W/p.width,(ev.clientY-p.top)*H/p.height,'up')}});
+ canvas.addEventListener('pointerup',ev=>{if(isArcade(engine?.id)){let p=canvas.getBoundingClientRect();arcadeFor(engine.id).pointer(engine,(ev.clientX-p.left)*W/p.width,(ev.clientY-p.top)*H/p.height,'up')}});
  canvas.focus();raf=requestAnimationFrame(loop);
 }
 function addPad(items){$('pad').innerHTML=items.map(([t,k])=>'<button data-key="'+k+'">'+t+'</button>').join('');
  $('pad').querySelectorAll('button').forEach(b=>{let k=b.dataset.key;b.onpointerdown=ev=>{ev.preventDefault();b.setPointerCapture(ev.pointerId);input(k,true)};b.onpointerup=()=>input(k,false);b.onpointercancel=()=>input(k,false)});}
 function input(k,down){
- let e=engine;if(!e)return;if(down&&!e.keys[k]&&e.id.startsWith('x_'))ExtraArcade.key(e,k);e.keys[k]=down;
+ let e=engine;if(!e)return;if(down&&!e.keys[k]&&isArcade(e.id))arcadeFor(e.id).key(e,k);e.keys[k]=down;
  if(e.id==='snake'&&down){let d={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[k];if(d&&!(d[0]===-e.dir[0]&&d[1]===-e.dir[1]))e.next=d}
 }
 const keyMap={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',z:'up',s:'down',a:'left',q:'left',d:'right',' ':'space'};
@@ -69,7 +73,7 @@ document.addEventListener('keyup',ev=>{let k=keyMap[ev.key]||keyMap[ev.key.toLow
 window.addEventListener('blur',()=>{if(engine)engine.keys={}});
 function pointer(ev,click){
  let e=engine;if(!e)return;let r=e.canvas.getBoundingClientRect(),x=(ev.clientX-r.left)*W/r.width,y=(ev.clientY-r.top)*H/r.height;
- if(e.id.startsWith('x_')){ExtraArcade.pointer(e,x,y,click?'down':'move');return}
+ if(isArcade(e.id)){arcadeFor(e.id).pointer(e,x,y,click?'down':'move');return}
  if(e.id==='bricks')e.paddle=clamp(x-50,0,500);
  if(e.id==='pong')e.paddle=clamp(y-48,0,264);
  if(!click||e.ended)return;
@@ -104,7 +108,7 @@ function circle(c,x,y,r,color){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,Mat
 function label(c,s,x,y,size=20,color='#fff'){c.fillStyle=color;c.font='700 '+size+'px Segoe UI, sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(s,x,y)}
 function loop(now){
  let e=engine;if(!e)return;let dt=e.last?Math.min(.04,(now-e.last)/1000):0;e.last=now;
- if(e.id.startsWith('x_')){ExtraArcade.update(e,dt);ExtraArcade.draw(e,e.ctx);$('score').textContent='Score '+e.score;if(e.ended&&!e.endSaved){e.endSaved=true;saveScore()}raf=requestAnimationFrame(loop);return}
+ if(isArcade(e.id)){arcadeFor(e.id).update(e,dt);arcadeFor(e.id).draw(e,e.ctx);$('score').textContent='Score '+e.score;if(e.ended&&!e.endSaved){e.endSaved=true;saveScore()}raf=requestAnimationFrame(loop);return}
  e.elapsed+=dt;
  let c=e.ctx;rect(c,0,0,W,H,'#21183a');
  for(let x=0;x<W;x+=20)for(let y=0;y<H;y+=20)rect(c,x,y,1,1,'#59477a');

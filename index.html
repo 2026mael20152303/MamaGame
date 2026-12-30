@@ -86,7 +86,7 @@ function draw(){ $('account').textContent=state.user?'◉ '+state.user:'Mon comp
  renderCards();
 }
 function go(p){page=p;clearInterval(chatTimer);document.querySelectorAll('.view').forEach(e=>e.classList.add('hidden'));$(p==='account'?'accountView':p).classList.remove('hidden');draw();window.scrollTo(0,0);if(p==='rank')renderRank();if(p==='library')renderLibrary();if(p==='account')renderAccount();if(p==='chat'){renderChat();chatTimer=setInterval(loadChat,4000)}if(p==='admin')renderAdmin();if(p==='developer')renderDeveloper()}
-function renderCards(){let cats=['Tous','Arcade','Réflexion','Rapidité','Sport','Course','Favoris',...(state.games.length?['Communauté']:[])];$('chips').innerHTML=cats.map(c=>'<button class="chip '+(filter===c?'active':'')+'" onclick="setFilter(\''+c+'\')">'+c+'</button>').join('');let q=($('search').value||'').toLowerCase();let list=allGames().filter(g=>(filter==='Tous'||filter===g.cat||filter==='Favoris'&&state.stats[g.id]?.liked)&&g.title.toLowerCase().includes(q));$('cards').innerHTML=list.map(card).join('')||'<p class="muted">Aucun jeu trouvé.</p>'}
+function renderCards(){let cats=['Tous','Arcade','Réflexion','Rapidité','Sport','Course','Stratégie','Favoris',...(state.games.length?['Communauté']:[])];$('chips').innerHTML=cats.map(c=>'<button class="chip '+(filter===c?'active':'')+'" onclick="setFilter(\''+c+'\')">'+c+'</button>').join('');let q=($('search').value||'').toLowerCase();let list=allGames().filter(g=>(filter==='Tous'||filter===g.cat||filter==='Favoris'&&state.stats[g.id]?.liked)&&g.title.toLowerCase().includes(q));$('cards').innerHTML=list.map(card).join('')||'<p class="muted">Aucun jeu trouvé.</p>'}
 function setFilter(c){filter=c;renderCards()}
 function card(g){let s=state.stats[g.id]||{};return '<article class="card"><div class="art" onclick="launch(\''+g.id+'\')">'+art(g)+'<span class="tag">'+g.cat+'</span><button class="heart '+(s.liked?'liked':'')+'" aria-label="Aimer '+esc(g.title)+'" onclick="event.stopPropagation();like(\''+g.id+'\')">'+(s.liked?'♥':'♡')+'</button></div><div class="cardbody"><h3>'+esc(g.title)+'</h3><div class="meta"><span>▶ '+(s.plays||0)+' parties</span><span>♥ '+(s.likes||0)+'</span></div><div class="cardfoot"><button class="play" onclick="launch(\''+g.id+'\')">▶ Jouer</button><span class="mini">Gratuit</span></div></div></article>'}
 async function like(id){try{state=await api('/api/like',{game:id});draw();if(page==='rank')renderRank();if(page==='library')renderLibrary()}catch(e){}}
@@ -115,6 +115,7 @@ async function renderRank(){
 </script>
 <script src="/app.js"></script>
 <script src="/extra.js"></script>
+<script src="/missions.js"></script>
 <script src="/games.js"></script>
 </body>
 </html>
