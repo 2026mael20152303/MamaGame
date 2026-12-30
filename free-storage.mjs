@@ -4,20 +4,23 @@ import {gzipSync,gunzipSync} from 'node:zlib';
 const url=(process.env.SUPABASE_URL||'').replace(/\/$/,'');
 const key=process.env.SUPABASE_SERVICE_ROLE_KEY;
 const bucket='mamagame-private',object='state.json.gz',limit=40*1024*1024;
-const headers=()=>({apikey:key,Authorization:'Bearer '+key});
+const headers=()=>key?.startsWith('sb_secret_') ? {apikey:key} : {apikey:key,Authorization:'Bearer '+key};
 async function call(endpoint,opts={}){
  return fetch(url+'/storage/v1/'+endpoint,{...opts,headers:{...headers(),...opts.headers},signal:AbortSignal.timeout(60000)});
 }
 export async function restore(data){
  if(!url||!key||!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url))throw Error('Configure SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY.');
  let b=await call('bucket/'+bucket);
- if(!b.ok)throw Error('Crée le bucket privé '+bucket+' dans Supabase.');
+ if(!b.ok){
+  if(b.status===401||b.status===403)throw Error('Supabase refuse la clé serveur (HTTP '+b.status+'). Vérifie la clé secrète du même projet.');
+  throw Error('Impossible de vérifier le dossier privé '+bucket+' (HTTP '+b.status+'). Vérifie le nom du dossier et le projet Supabase.');
+ }
  if((await b.json()).public)throw Error('Le bucket doit être privé.');
  let r=await call('object/authenticated/'+bucket+'/'+object);
  if(!r.ok){
   let msg=await r.text();
   if((r.status===400||r.status===404)&&/not found|not_found|does not exist/i.test(msg))return;
-  throw Error('Impossible de lire la sauvegarde Supabase.');
+  throw Error('Impossible de lire la sauvegarde Supabase (HTTP '+r.status+').');
  }
  let packed=Buffer.from(await r.arrayBuffer());
  if(packed.length>limit)throw Error('Sauvegarde trop volumineuse.');
@@ -41,5 +44,5 @@ export async function save(data){
  let packed=gzipSync(Buffer.from(JSON.stringify(snap)));
  if(packed.length>limit)throw Error('Limite de sauvegarde gratuite atteinte.');
  let r=await call('object/'+bucket+'/'+object,{method:'POST',headers:{'Content-Type':'application/gzip','x-upsert':'true'},body:packed});
- if(!r.ok)throw Error('Sauvegarde Supabase indisponible.');
+ if(!r.ok)throw Error('Sauvegarde Supabase indisponible (HTTP '+r.status+').');
 }
