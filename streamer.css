@@ -25,3 +25,26 @@
 #playTime:empty{display:none}
 #parentFields[hidden]{display:none}
 @media(max-width:540px){#gameDialog .modalbody{padding:8px}#gameDialog .gamebar{flex-wrap:wrap}}
+
+.dm-layout{display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,2fr);gap:14px}
+.dm-thread{display:block;width:100%;text-align:left;margin:5px 0}
+#dmSend[hidden],#dmLog[hidden]{display:none}
+.dm-report{font-size:11px;padding:3px 7px;margin-left:5px}
+@media(max-width:650px){.dm-layout{grid-template-columns:1fr}}
+
+#gameDialog:not(.touch-game) .modalhead,#gameDialog:not(.touch-game) .gamebar,
+#gameDialog:not(.touch-game) #instructions,#gameDialog:not(.touch-game) #playTime,
+#gameDialog:not(.touch-game) #pad,#gameDialog:not(.touch-game) .touch-stick{display:none!important}
+#gameDialog:not(.touch-game) .modalbody{padding:0}
+#gameDialog:not(.touch-game) .gamearea{border-radius:0}
+#gameDialog:not(.touch-game) .gamearea canvas{width:min(100%,calc(100dvh * 1.6667));max-height:100%}
+.touch-stick{display:none;position:relative;width:100px;height:100px;border-radius:50%;background:#ddd2fa;border:2px solid #a68bdf;touch-action:none;flex:none}
+.touch-stick span{position:absolute;left:calc(50% - 18px);top:calc(50% - 18px);width:36px;height:36px;border-radius:50%;background:#6845bb;pointer-events:none}
+#gameDialog.touch-game .touch-stick{display:block}
+#gameDialog.touch-game #pad{justify-content:flex-end;align-content:center;min-height:44px}
+#gameDialog.touch-game #pad [data-key="up"],#gameDialog.touch-game #pad [data-key="down"],
+#gameDialog.touch-game #pad [data-key="left"],#gameDialog.touch-game #pad [data-key="right"]{display:none}
+#gameDialog.touch-game .gamearea canvas{width:min(100%,calc((100dvh - 260px) * 1.6667))}
+#gameDialog.touch-game .modalbody{position:relative}
+#gameDialog.touch-game .touch-stick{position:absolute;left:16px;bottom:12px}
+#gameDialog.touch-game #pad{padding-left:112px}

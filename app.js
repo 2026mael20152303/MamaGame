@@ -52,6 +52,7 @@ async function renderAdmin(){
   let r=await fetch('/api/admin'),j=await r.json();if(!r.ok)throw Error(j.error);
   $('adminContent').innerHTML='<div class="row"><button class="secondary" id="openDeveloper">Espace développeur</button><button class="plain" id="lockAdmin">Verrouiller</button></div><hr><h3>Préparer une mise à jour</h3><p class="muted">Ouvre ChatGPT pour préparer les changements de MamaGame. Tu pourras ensuite revenir publier ton annonce ici.</p><div class="row"><a class="play" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">Ouvrir ChatGPT ↗</a><button class="secondary" id="copyPrompt">Copier la demande</button></div><hr><form class="form" id="publishForm"><label class="field">Annonce à publier<textarea name="text" id="draft" rows="5" maxlength="1000" required></textarea></label><button class="primary">Publier l’annonce</button></form><hr><h3>Modération du salon</h3><div id="users"></div>';
   renderAdminFamily();
+  renderDmReports();
   $('openDeveloper').onclick=()=>go('developer');
   $('lockAdmin').onclick=async()=>{try{state=await api('/api/logout');go('admin');toast('Espace admin verrouillé.')}catch(err){}};
   $('copyPrompt').onclick=async()=>{

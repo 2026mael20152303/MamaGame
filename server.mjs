@@ -35,6 +35,10 @@ CREATE TABLE IF NOT EXISTS family_profiles(user_id INTEGER PRIMARY KEY,birth TEX
 CREATE TABLE IF NOT EXISTS child_devices(token TEXT PRIMARY KEY,user_id INTEGER);
 CREATE TABLE IF NOT EXISTS play_usage(actor TEXT,day TEXT,seconds INTEGER,PRIMARY KEY(actor,day));
 CREATE TABLE IF NOT EXISTS play_leases(actor TEXT PRIMARY KEY,token TEXT,day TEXT,last INTEGER);
+CREATE TABLE IF NOT EXISTS direct_messages(id INTEGER PRIMARY KEY,sender INTEGER,recipient INTEGER,text TEXT,created INTEGER,read_at INTEGER DEFAULT 0);
+CREATE INDEX IF NOT EXISTS dm_pair ON direct_messages(sender,recipient,id);
+CREATE TABLE IF NOT EXISTS dm_blocks(owner INTEGER,other INTEGER,PRIMARY KEY(owner,other));
+CREATE TABLE IF NOT EXISTS dm_reports(id INTEGER PRIMARY KEY,reporter INTEGER,message_id INTEGER,created INTEGER,UNIQUE(reporter,message_id));
 `);
 const builtins=['snake','bricks','memory','click','ttt','reaction','pong',...extraCatalog.map(g=>g.id)];
 const get=(sql,...v)=>db.prepare(sql).get(...v),all=(sql,...v)=>db.prepare(sql).all(...v),run=(sql,...v)=>db.prepare(sql).run(...v);
@@ -150,7 +154,7 @@ function state(s){
  return {user:s.uid?get('SELECT name FROM users WHERE id=?',s.uid)?.name:null,
   games:games.map(g=>({id:g.id,title:g.title,entry:g.entry,mine:g.owner===s.uid})),stats,
   scores:Object.fromEntries(s.uid?all('SELECT game,score FROM scores WHERE user_id=?',s.uid).filter(r=>builtins.includes(r.game)||games.some(g=>g.id===r.game)).map(r=>[r.game,r.score]):[]),
-  admin:isAdmin(s),family:familyInfo(s),announcements:all('SELECT * FROM announcements ORDER BY id DESC LIMIT 5')};
+  admin:isAdmin(s),family:familyInfo(s),unread:s.uid?get('SELECT count(*) n FROM direct_messages WHERE recipient=? AND read_at=0',s.uid).n:0,announcements:all('SELECT * FROM announcements ORDER BY id DESC LIMIT 5')};
 }
 function unzip(buf){
  let end=-1;for(let i=buf.length-22;i>=Math.max(0,buf.length-65557);i--)if(buf.readUInt32LE(i)===0x06054b50){end=i;break}
@@ -185,7 +189,7 @@ async function handle(req,res){
   if(req.method==='GET'&&!p.startsWith('/api/')){
    let f;
    if(p==='/')f=path.join(root,'index.html');
-   else if(['/app.js','/games.js','/catalog.js','/extra.js','/worlds.js','/nova.js','/streamer.js','/streamer.css','/family.js'].includes(p))f=path.join(root,p.slice(1));
+   else if(['/app.js','/games.js','/catalog.js','/extra.js','/worlds.js','/nova.js','/streamer.js','/streamer.css','/family.js','/messages.js'].includes(p))f=path.join(root,p.slice(1));
    else if(p.startsWith('/uploads/')){
     let base=path.join(data,'uploads');f=path.resolve(data,'.'+p);
     if(!f.startsWith(base+path.sep))return reply(403,{error:'Accès refusé.'});
@@ -215,6 +219,19 @@ async function handle(req,res){
    return reply(200,{ranking});
   }
   if(req.method==='GET'&&p==='/api/chat')return reply(200,{messages:all('SELECT m.id,u.name,m.text,m.created FROM messages m JOIN users u ON u.id=m.user_id ORDER BY m.id DESC LIMIT 80').reverse(),banned_until:s.uid?(get('SELECT banned_until FROM moderation WHERE user_id=?',s.uid)?.banned_until||0):0});
+  if(req.method==='GET'&&p==='/api/dm/unread')return reply(200,{unread:s.uid?get('SELECT count(*) n FROM direct_messages WHERE recipient=? AND read_at=0',s.uid).n:0});
+  if(req.method==='GET'&&p==='/api/dm'){
+   if(!s.uid)return reply(401,{error:'Connecte-toi pour lire tes messages.'});
+   let name=url.searchParams.get('with'),other=name?get('SELECT id,name FROM users WHERE name=?',name):null;
+   if(name&&(!other||other.id===s.uid))return reply(404,{error:'Membre introuvable.'});
+   let threads=all('SELECT u.id,u.name,max(m.id) latest FROM direct_messages m JOIN users u ON u.id=CASE WHEN m.sender=? THEN m.recipient ELSE m.sender END WHERE m.sender=? OR m.recipient=? GROUP BY u.id ORDER BY latest DESC LIMIT 100',s.uid,s.uid,s.uid);
+   let messages=other?all('SELECT id,sender,text,created,read_at FROM direct_messages WHERE (sender=? AND recipient=?) OR (sender=? AND recipient=?) ORDER BY id DESC LIMIT 100',s.uid,other.id,other.id,s.uid).reverse().map(m=>({...m,mine:m.sender===s.uid,sender:undefined})):[];
+   return reply(200,{threads:threads.map(t=>({name:t.name,unread:get('SELECT count(*) n FROM direct_messages WHERE sender=? AND recipient=? AND read_at=0',t.id,s.uid).n})),other:other?.name||null,blocked:!!(other&&get('SELECT 1 FROM dm_blocks WHERE owner=? AND other=?',s.uid,other.id)),messages,unread:get('SELECT count(*) n FROM direct_messages WHERE recipient=? AND read_at=0',s.uid).n});
+  }
+  if(req.method==='GET'&&p==='/api/admin/dm-reports'){
+   if(!isAdmin(s))return reply(403,{error:'Accès administrateur requis.'});
+   return reply(200,{reports:all('SELECT r.id,a.name reporter,b.name sender,c.name recipient,m.text,r.created FROM dm_reports r JOIN direct_messages m ON m.id=r.message_id JOIN users a ON a.id=r.reporter JOIN users b ON b.id=m.sender JOIN users c ON c.id=m.recipient ORDER BY r.id DESC LIMIT 100')});
+  }
   if(req.method==='GET'&&p==='/api/admin'){
    if(!isAdmin(s))return reply(403,{error:'Accès administrateur requis.'});
    return reply(200,{users:all('SELECT u.name,coalesce(m.banned_until,0) banned_until FROM users u LEFT JOIN moderation m ON u.id=m.user_id ORDER BY u.name')});
@@ -297,6 +314,31 @@ async function handle(req,res){
    let last=get('SELECT created FROM messages WHERE user_id=? ORDER BY id DESC LIMIT 1',s.uid);
    if(last&&now()-last.created<2)fail('Attends un instant avant le prochain message.');
    run('INSERT INTO messages(user_id,text,created) VALUES(?,?,?)',s.uid,msg,now());
+  }else if(p==='/api/dm/send'||p==='/api/dm/read'||p==='/api/dm/block'||p==='/api/dm/report'){
+   if(!s.uid)fail('Connecte-toi pour utiliser les messages privés.');
+   if(p==='/api/dm/report'){
+    let m=get('SELECT * FROM direct_messages WHERE id=? AND recipient=?',Number(d.id)||0,s.uid);
+    if(!m)fail('Message introuvable.');
+    run('INSERT OR IGNORE INTO dm_reports(reporter,message_id,created) VALUES(?,?,?)',s.uid,m.id,now());
+   }else{
+    let other=get('SELECT id FROM users WHERE name=?',String(d.name||'').trim());
+    if(!other||other.id===s.uid)fail('Membre introuvable.');
+    if(p==='/api/dm/read')run('UPDATE direct_messages SET read_at=? WHERE sender=? AND recipient=? AND read_at=0',now(),other.id,s.uid);
+    if(p==='/api/dm/block'){
+     if(d.block)run('INSERT OR IGNORE INTO dm_blocks VALUES(?,?)',s.uid,other.id);
+     else run('DELETE FROM dm_blocks WHERE owner=? AND other=?',s.uid,other.id);
+    }
+    if(p==='/api/dm/send'){
+     if(get('SELECT 1 FROM dm_blocks WHERE (owner=? AND other=?) OR (owner=? AND other=?)',s.uid,other.id,other.id,s.uid))fail('Envoi bloqué pour cette conversation.');
+     if((get('SELECT banned_until FROM moderation WHERE user_id=?',s.uid)?.banned_until||0)>now())fail('Discussion temporairement suspendue.');
+     let msg=String(d.text||'').trim();if(!msg||msg.length>400)fail('Message de 1 à 400 caractères.');
+     let norm=msg.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'');
+     if(/\b(merde|putain|connard|connasse|salope|encule|batard|fdp|pute|idiot|imbecile|fuck|shit|bitch)\b/.test(norm))fail('Message refusé. Reste respectueux.');
+     let last=get('SELECT created FROM direct_messages WHERE sender=? ORDER BY id DESC LIMIT 1',s.uid);
+     if(last&&now()-last.created<2)fail('Attends un instant avant le prochain message.');
+     run('INSERT INTO direct_messages(sender,recipient,text,created) VALUES(?,?,?,?)',s.uid,other.id,msg,now());
+    }
+   }
   }else if(p==='/api/family/setup'){
    if(!s.uid||familyProfile(s.uid)||s.uid===get('SELECT user_id FROM admin_identity WHERE id=1')?.user_id)fail('Profil déjà configuré ou accès refusé.');
    setFamily(s.uid,d.birth,d.parentPin,d.minutes);bindChild(s);

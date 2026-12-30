@@ -9,12 +9,12 @@ async function launch(id){
  if(state.family?.needsProfile){go('account');toast('Complète ton profil avant de jouer.');return}
  let play;
  try{state=await api('/api/play/start',{game:id});play=state.play;delete state.play;draw();if(page==='rank')renderRank();if(page==='library')renderLibrary()}catch(e){return}
- current=id;$('gameTitle').textContent=g.title;$('gameDialog').showModal();startEngine();beginPlayClock(play);
+ current=id;$('gameTitle').textContent=g.title;$('gameDialog').showModal();startEngine();beginPlayClock(play);enterGameScreen();
 }
 function saveScore(){
  if(current&&engine&&engine.score>0&&state.user&&engine.saved!==engine.score){let e=engine,n=e.score;e.saved=n;api('/api/score',{game:current,score:n}).then(s=>{state.scores=s.scores}).catch(()=>{e.saved=0})}
 }
-function closeGame(){endPlayClock();stopGameRecording();saveScore();cancelAnimationFrame(raf);engine=null;current=null;$('gameDialog').close();$('gameArea').innerHTML=''}
+function closeGame(){leaveGameScreen();endPlayClock();stopGameRecording();saveScore();cancelAnimationFrame(raf);engine=null;current=null;$('gameDialog').close();$('gameArea').innerHTML=''}
 function worldKey(){return 'mamagame-world-'+(state.user||'guest')}
 function loadWorld(e){
  try{let w=JSON.parse(localStorage.getItem(worldKey()));if(w)WorldArcade.load(e,w)}catch(err){}
@@ -84,7 +84,7 @@ function input(k,down){
  if(e.id==='snake'&&down){let d={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[k];if(d&&!(d[0]===-e.dir[0]&&d[1]===-e.dir[1]))e.next=d}
 }
 const keyMap={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',z:'up',s:'down',a:'left',q:'left',d:'right',e:'interact',' ':'space'};
-document.addEventListener('keydown',ev=>{if(!engine)return;let k=keyMap[ev.key]||keyMap[ev.key.toLowerCase()];if(k){ev.preventDefault();input(k,true)}});
+document.addEventListener('keydown',ev=>{if(!current)return;if(ev.key==='Escape'&&!document.fullscreenElement){ev.preventDefault();closeGame();return}if(!ev.repeat&&!isTouchGame()&&!ev.ctrlKey&&!ev.altKey&&!ev.metaKey){if(ev.key.toLowerCase()==='v'){ev.preventDefault();toggleGameRecording();return}if(ev.key.toLowerCase()==='r'){ev.preventDefault();restartGame();return}}if(!engine)return;let k=keyMap[ev.key]||keyMap[ev.key.toLowerCase()];if(k){ev.preventDefault();input(k,true)}});
 document.addEventListener('keyup',ev=>{let k=keyMap[ev.key]||keyMap[ev.key.toLowerCase()];if(k)input(k,false)});
 window.addEventListener('blur',()=>{if(engine)engine.keys={}});
 function pointer(ev,click){
@@ -177,4 +177,41 @@ function loop(now){
  }
  if(e.ended){rect(c,125,137,350,85,'#30214f');label(c,e.id==='ttt'?(e.winner==='X'?'Tu as gagné !':e.winner==='Nul'?'Match nul':'L’ordinateur gagne'):'Partie terminée',300,170,24);label(c,'Recommence pour rejouer',300,199,15,'#d7c6ff')}
  $('score').textContent='Score '+e.score;raf=requestAnimationFrame(loop);
+}
+
+function isTouchGame(){return window.matchMedia?.('(pointer: coarse)').matches||false}
+let gameFullscreen=false,stickPointer=null,stickKeys=new Set();
+function enterGameScreen(){
+ let dlg=$('gameDialog');dlg.classList.toggle('touch-game',isTouchGame());
+ if(!isTouchGame()&&document.documentElement.requestFullscreen&&!document.fullscreenElement){
+  document.documentElement.requestFullscreen().then(()=>{if(!current&&document.fullscreenElement)document.exitFullscreen().catch(()=>{})}).catch(()=>{});
+ }
+}
+function resetStick(){
+ for(let k of stickKeys)input(k,false);stickKeys.clear();stickPointer=null;
+ let knob=$('stickKnob');if(knob)knob.style.transform='translate(0,0)';
+}
+function leaveGameScreen(){
+ resetStick();
+ if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});
+}
+document.addEventListener('fullscreenchange',()=>{
+ let full=!!document.fullscreenElement;
+ if(gameFullscreen&&!full&&current)closeGame();
+ gameFullscreen=full;
+});
+const stick=$('touchStick');
+if(stick){
+ function moveStick(ev){
+  if(ev.pointerId!==stickPointer)return;
+  let r=stick.getBoundingClientRect(),dx=ev.clientX-(r.left+r.width/2),dy=ev.clientY-(r.top+r.height/2),max=r.width*.32;
+  let mag=Math.hypot(dx,dy),scale=mag>max?max/mag:1;
+  $('stickKnob').style.transform='translate('+dx*scale+'px,'+dy*scale+'px)';
+  let next=new Set();if(mag>r.width*.13){if(dx>Math.abs(dy)*.45)next.add('right');if(-dx>Math.abs(dy)*.45)next.add('left');if(dy>Math.abs(dx)*.45)next.add('down');if(-dy>Math.abs(dx)*.45)next.add('up')}
+  for(let k of stickKeys)if(!next.has(k))input(k,false);
+  for(let k of next)if(!stickKeys.has(k))input(k,true);stickKeys=next;
+ }
+ stick.addEventListener('pointerdown',ev=>{ev.preventDefault();stickPointer=ev.pointerId;stick.setPointerCapture(ev.pointerId);moveStick(ev)});
+ stick.addEventListener('pointermove',moveStick);
+ for(let event of ['pointerup','pointercancel','lostpointercapture'])stick.addEventListener(event,ev=>{if(ev.pointerId===stickPointer)resetStick()});
 }

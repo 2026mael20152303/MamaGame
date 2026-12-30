@@ -77,6 +77,7 @@ header{background:#282043;border-color:#463668;box-shadow:0 3px 14px #23143e25}
 <section id="rank" class="view hidden"></section>
 <section id="library" class="view hidden"></section>
 <section id="chat" class="view hidden"></section>
+<section id="messages" class="view hidden"></section>
 <section id="accountView" class="view hidden"></section>
 <section id="admin" class="view hidden"></section>
 <section id="developer" class="view hidden"></section>
@@ -84,7 +85,7 @@ header{background:#282043;border-color:#463668;box-shadow:0 3px 14px #23143e25}
 <section id="streamer" class="view hidden"></section>
 </main>
 <footer>MamaGame · Arcade gratuite · Jouer ensemble, avec respect.</footer>
-<dialog id="gameDialog"><div class="modalhead"><h2 id="gameTitle"></h2><button class="close" onclick="closeGame()" aria-label="Fermer">×</button></div><div class="modalbody"><div id="gameArea" class="gamearea"></div><div class="gamebar"><strong id="score">Score 0</strong><div class="row"><button id="recordGame" class="record-button" onclick="toggleGameRecording()">● Enregistrer</button><button class="secondary" onclick="restartGame()">↻ Recommencer</button></div></div><p class="muted" id="playTime" aria-live="off"></p><p class="muted" id="instructions"></p><div id="pad" class="pad"></div></div></dialog>
+<dialog id="gameDialog"><div class="modalhead"><h2 id="gameTitle"></h2><button class="close" onclick="closeGame()" aria-label="Fermer">×</button></div><div class="modalbody"><div id="gameArea" class="gamearea"></div><div class="gamebar"><strong id="score">Score 0</strong><div class="row"><button id="recordGame" class="record-button" onclick="toggleGameRecording()">● Enregistrer</button><button class="secondary" onclick="restartGame()">↻ Recommencer</button></div></div><p class="muted" id="playTime" aria-live="off"></p><p class="muted" id="instructions"></p><div id="touchStick" class="touch-stick" aria-label="Joystick"><span id="stickKnob"></span></div><div id="pad" class="pad"></div></div></dialog>
 <div id="toast" class="toast hidden" role="status"></div>
 <script src="/catalog.js"></script>
 <script>
@@ -123,11 +124,11 @@ function art(g){
  let id='g'+g.id;
  return '<svg viewBox="0 0 300 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="'+id+'" x2="1" y2="1"><stop stop-color="'+g.colors[0]+'"/><stop offset="1" stop-color="'+g.colors[1]+'"/></linearGradient><pattern id="p'+id+'" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.5" fill="#fff" opacity=".23"/></pattern></defs><rect width="300" height="180" fill="url(#'+id+')"/><path d="M0 148L300 26v43L0 180z" fill="#fff" opacity=".07"/><rect width="300" height="180" fill="url(#p'+id+')"/><g fill="#fff" opacity=".65"><path d="M51 83l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path d="M247 60l3 6 6 3-6 3-3 6-3-6-6-3 6-3z"/></g>'+(shapes[g.id]||'<text x="150" y="120" font-size="55" text-anchor="middle" fill="white">✦</text>')+'</svg>'
 }
-function draw(){ $('account').textContent=state.user?'◉ '+state.user:'Mon compte';$('gameCount').textContent=allGames().length+' jeux';$('nav').innerHTML=[['home','Découvrir'],['rank','Classements'],['library','Mes jeux'],['chat','Discussion'],['streamer','Streamer'],['admin','Admin'],...(state.admin?[['developer','Développeur']]:[])].map(([id,t])=>'<button class="'+(page===id?'active':'')+'" onclick="go(\''+id+'\')">'+t+'</button>').join('');
+function draw(){ $('account').textContent=state.user?'◉ '+state.user:'Mon compte';$('gameCount').textContent=allGames().length+' jeux';$('nav').innerHTML=[['home','Découvrir'],['rank','Classements'],['library','Mes jeux'],['chat','Discussion'],['messages','Messages'+(state.unread?' ('+state.unread+')':'')],['streamer','Streamer'],['admin','Admin'],...(state.admin?[['developer','Développeur']]:[])].map(([id,t])=>'<button class="'+(page===id?'active':'')+'" onclick="go(\''+id+'\')">'+t+'</button>').join('');
  $('announcements').innerHTML=state.announcements.slice(0,2).map(a=>'<div class="notice"><b>📣 Annonce MamaGame</b><br>'+esc(a.text)+'</div>').join('');
  renderCards();
 }
-function go(p){page=p;clearInterval(chatTimer);document.querySelectorAll('.view').forEach(e=>e.classList.add('hidden'));$(p==='account'?'accountView':p).classList.remove('hidden');draw();window.scrollTo(0,0);if(p==='rank')renderRank();if(p==='library')renderLibrary();if(p==='account')renderAccount();if(p==='chat'){renderChat();chatTimer=setInterval(loadChat,4000)}if(p==='admin')renderAdmin();if(p==='developer')renderDeveloper();if(p==='assistantAI')renderAssistantAI();if(p==='streamer')renderStreamer()}
+function go(p){page=p;clearInterval(chatTimer);document.querySelectorAll('.view').forEach(e=>e.classList.add('hidden'));$(p==='account'?'accountView':p).classList.remove('hidden');draw();window.scrollTo(0,0);if(p==='messages')renderMessages();if(p==='rank')renderRank();if(p==='library')renderLibrary();if(p==='account')renderAccount();if(p==='chat'){renderChat();chatTimer=setInterval(loadChat,4000)}if(p==='admin')renderAdmin();if(p==='developer')renderDeveloper();if(p==='assistantAI')renderAssistantAI();if(p==='streamer')renderStreamer()}
 let visibleGames=24,catalogKey='';
 function renderCards(){let cats=['Tous','Arcade','Réflexion','Rapidité','Sport','Course','Simulation','Cartes','Favoris',...(state.games.length?['Communauté']:[])];$('chips').innerHTML=cats.map(c=>'<button class="chip '+(filter===c?'active':'')+'" onclick="setFilter(\''+c+'\')">'+c+'</button>').join('');let q=($('search').value||'').toLowerCase(),key=filter+'|'+q;if(key!==catalogKey){catalogKey=key;visibleGames=24}let list=allGames().filter(g=>(filter==='Tous'||filter===g.cat||filter==='Favoris'&&state.stats[g.id]?.liked)&&g.title.toLowerCase().includes(q));$('cards').innerHTML=list.slice(0,visibleGames).map(card).join('')||'<p class="muted">Aucun jeu trouvé.</p>';$('moreGames').innerHTML=list.length>visibleGames?'<button class="secondary" onclick="visibleGames+=24;renderCards()">Afficher plus de jeux ('+visibleGames+'/'+list.length+')</button>':''}
 function setFilter(c){filter=c;renderCards()}
@@ -141,6 +142,7 @@ async function renderRank(){
  root.querySelectorAll('[data-rank]').forEach(btn=>btn.onclick=()=>{rankMode=btn.dataset.rank;renderRank()});
  let content=$('rankContent');
  if(key==='plays'||key==='likes'){
+  try{let r=await fetch('/api/state'),fresh=await r.json();if(request!==rankRequest||page!=='rank')return;if(r.ok)state.stats=fresh.stats}catch(e){}
   let list=all.slice().sort((a,b)=>(state.stats[b.id]?.[key]||0)-(state.stats[a.id]?.[key]||0)||a.title.localeCompare(b.title,'fr'));
   content.innerHTML='<h3>'+(key==='plays'?'Jeux les plus joués':'Jeux les plus aimés')+'</h3>'+list.map((g,i)=>'<div class="rankrow"><span class="ranknum">'+(i+1)+'</span><strong>'+esc(g.title)+'</strong><span class="muted">'+(state.stats[g.id]?.[key]||0)+' '+(key==='plays'?'parties':'likes')+'</span><button class="play" data-play="'+esc(g.id)+'">Jouer</button></div>').join('');
   content.querySelectorAll('[data-play]').forEach(btn=>btn.onclick=()=>launch(btn.dataset.play));return;
@@ -157,6 +159,7 @@ async function renderRank(){
 }
 </script>
 <script src="/family.js"></script>
+<script src="/messages.js"></script>
 <script src="/streamer.js"></script>
 <script src="/app.js"></script>
 <script src="/extra.js"></script>
