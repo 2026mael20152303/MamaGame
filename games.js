@@ -6,13 +6,15 @@ function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()
 function rand(n){return Math.floor(Math.random()*n)}
 async function launch(id){
  let g=getGame(id);if(!g)return;
- try{state=await api('/api/play',{game:id});draw();if(page==='rank')renderRank();if(page==='library')renderLibrary()}catch(e){return}
- current=id;$('gameTitle').textContent=g.title;$('gameDialog').showModal();startEngine();
+ if(state.family?.needsProfile){go('account');toast('Complète ton profil avant de jouer.');return}
+ let play;
+ try{state=await api('/api/play/start',{game:id});play=state.play;delete state.play;draw();if(page==='rank')renderRank();if(page==='library')renderLibrary()}catch(e){return}
+ current=id;$('gameTitle').textContent=g.title;$('gameDialog').showModal();startEngine();beginPlayClock(play);
 }
 function saveScore(){
  if(current&&engine&&engine.score>0&&state.user&&engine.saved!==engine.score){let e=engine,n=e.score;e.saved=n;api('/api/score',{game:current,score:n}).then(s=>{state.scores=s.scores}).catch(()=>{e.saved=0})}
 }
-function closeGame(){saveScore();cancelAnimationFrame(raf);engine=null;current=null;$('gameDialog').close();$('gameArea').innerHTML=''}
+function closeGame(){endPlayClock();stopGameRecording();saveScore();cancelAnimationFrame(raf);engine=null;current=null;$('gameDialog').close();$('gameArea').innerHTML=''}
 function worldKey(){return 'mamagame-world-'+(state.user||'guest')}
 function loadWorld(e){
  try{let w=JSON.parse(localStorage.getItem(worldKey()));if(w)WorldArcade.load(e,w)}catch(err){}
@@ -25,9 +27,10 @@ function saveWorld(e){
  if(logged){clearTimeout(pendingSave);pendingSave=setTimeout(()=>api('/api/world',{world:w}).catch(()=>{}),500)}
 }
 $('gameDialog').addEventListener('cancel',e=>{e.preventDefault();closeGame()});
-function restartGame(){saveScore();startEngine()}
+function restartGame(){stopGameRecording();saveScore();startEngine()}
 function startEngine(){
  cancelAnimationFrame(raf);let area=$('gameArea');area.innerHTML='';$('pad').innerHTML='';$('score').textContent='Score 0';
+ $('recordGame').hidden=true;
  let g=getGame(current);
  if(!games.some(x=>x.id===current)){
   let f=document.createElement('iframe');f.setAttribute('sandbox','allow-scripts allow-pointer-lock');f.title=g.title;
@@ -36,6 +39,7 @@ function startEngine(){
   area.append(f);engine=null;$('instructions').textContent='Jeu importé. Les scores de ce jeu ne sont pas synchronisés.';return
  }
  let canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;canvas.tabIndex=0;area.append(canvas);
+ $('recordGame').hidden=false;
  let ctx=canvas.getContext('2d');engine={score:0,ctx,canvas,keys:{},last:0,elapsed:0,ended:false,id:current};
  let e=engine;
  if(isArcade(current)){

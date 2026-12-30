@@ -16,10 +16,12 @@ function renderAccount(){
    $('proLogin').onsubmit=async e=>{e.preventDefault();try{state=await api('/api/admin/access',Object.fromEntries(new FormData(e.target)));go('admin');toast('Connexion MamaPro réussie.')}catch(err){}};
   };
  }
+ renderFamilyAccount();
 }
 function authForm(register){
  $('loginTab').classList.toggle('active',!register);$('registerTab').classList.toggle('active',register);
  $('authForm').innerHTML='<form class="form" id="auth"><label class="field">Pseudo<input name="name" required minlength="3" maxlength="24" autocomplete="username"></label><label class="field">Mot de passe<input name="password" type="password" required minlength="8" maxlength="128" autocomplete="'+(register?'new-password':'current-password')+'"></label><button class="primary">'+(register?'Créer mon compte':'Se connecter')+'</button></form>';
+ if(register){$('auth').querySelector('button').insertAdjacentHTML('beforebegin',familyFields());bindFamilyFields($('auth'))}
  $('auth').onsubmit=async e=>{e.preventDefault();try{state=await api(register?'/api/register':'/api/login',Object.fromEntries(new FormData(e.target)));go('account');toast(register?'Compte créé !':'Connexion réussie !')}catch(err){}};
 }
 function renderLibrary(){
@@ -49,6 +51,7 @@ async function renderAdmin(){
  try{
   let r=await fetch('/api/admin'),j=await r.json();if(!r.ok)throw Error(j.error);
   $('adminContent').innerHTML='<div class="row"><button class="secondary" id="openDeveloper">Espace développeur</button><button class="plain" id="lockAdmin">Verrouiller</button></div><hr><h3>Préparer une mise à jour</h3><p class="muted">Ouvre ChatGPT pour préparer les changements de MamaGame. Tu pourras ensuite revenir publier ton annonce ici.</p><div class="row"><a class="play" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">Ouvrir ChatGPT ↗</a><button class="secondary" id="copyPrompt">Copier la demande</button></div><hr><form class="form" id="publishForm"><label class="field">Annonce à publier<textarea name="text" id="draft" rows="5" maxlength="1000" required></textarea></label><button class="primary">Publier l’annonce</button></form><hr><h3>Modération du salon</h3><div id="users"></div>';
+  renderAdminFamily();
   $('openDeveloper').onclick=()=>go('developer');
   $('lockAdmin').onclick=async()=>{try{state=await api('/api/logout');go('admin');toast('Espace admin verrouillé.')}catch(err){}};
   $('copyPrompt').onclick=async()=>{

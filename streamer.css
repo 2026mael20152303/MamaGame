@@ -1,0 +1,27 @@
+.record-button{background:#ffedf1;color:#a52c50;border:1px solid #f1bad0;border-radius:10px;padding:10px 13px;font-weight:800}
+.record-button.recording{background:#b7254b;color:#fff}
+.record-button[hidden],.clip-preview[hidden]{display:none}
+.stream-banner{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-top:18px;padding:22px;border-radius:22px;color:white;background:linear-gradient(115deg,#38216d,#8141b1 65%,#ad4e92)}
+.stream-banner h3{margin:0 0 5px;font-size:23px}.stream-banner p{margin:0;color:#f1ddff;line-height:1.45}
+.stream-banner>span{display:grid;place-items:center;width:53px;height:53px;flex:none;border-radius:17px;background:#ffffff25;font-size:24px}
+.video-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.video-card{overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 4px 12px #35206512}
+.video-card video{display:block;width:100%;aspect-ratio:16/9;background:#241b3d}
+.video-info{padding:14px}.video-info h3{margin:0 0 5px;overflow-wrap:anywhere}
+.video-info .plain{padding:5px 8px;color:var(--purple)}
+.clip-preview{width:min(100%,480px);max-height:270px;border-radius:12px;background:#241b3d}
+@media(max-width:850px){.video-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:540px){.video-grid{grid-template-columns:1fr}.stream-banner{padding:15px}.stream-banner>span{display:none}.record-button{padding:8px;font-size:12px}}
+
+/* Game views fill the available screen while preserving the game aspect ratio. */
+#gameDialog{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border:0;border-radius:0;box-shadow:none}
+#gameDialog[open]{display:flex;flex-direction:column}
+#gameDialog .modalhead{flex:none}
+#gameDialog .modalbody{flex:1;min-height:0;display:flex;flex-direction:column;padding:12px 18px}
+#gameDialog .gamearea{flex:1;min-height:0;overflow:hidden;border-radius:12px;display:grid;place-items:center}
+#gameDialog .gamearea canvas{width:min(100%,calc((100dvh - 190px) * 1.6667));height:auto;max-height:100%;object-fit:contain}
+#gameDialog .gamearea iframe{width:100%;height:100%;min-height:0}
+#gameDialog .gamebar,#gameDialog #instructions,#gameDialog #pad,#playTime{flex:none}
+#playTime:empty{display:none}
+#parentFields[hidden]{display:none}
+@media(max-width:540px){#gameDialog .modalbody{padding:8px}#gameDialog .gamebar{flex-wrap:wrap}}
