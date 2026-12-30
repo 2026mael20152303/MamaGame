@@ -31,9 +31,13 @@
   ['Relais', 'route', 'Montagne bleue|Zone des brumes|Plateau solaire|Île givrée|Frontière verte|Canyon rouge|Désert violet|Baie boréale|Côte corail', 'Trouve le chemin jusqu’au relais en évitant les zones fermées.', 'Flèches ou ZQSD pour atteindre la sortie dorée. Les cases sombres sont interdites.']
  ];
  missions.forEach(([kind,mode,names,desc,help],m)=>names.split('|').forEach((name,i)=>{
+  if(mode==='budget'&&i>=3)return;
   let colors=[['#329c94','#17616e'],['#dc9554','#885533'],['#648ad8','#3a4b9d'],['#a176d4','#603a95']][(m+i)%4];
   list.push(['w_'+mode+'_'+i,kind+' · '+name,'Stratégie',desc,...colors,help]);
  }));
+ ['Stand néon','Cibles mobiles','Reflets rapides','Anneaux de précision','Couleurs flash','Défi sans erreur'].forEach((name,i)=>{
+  list.push(['w_target_'+i,'Tir sur cibles · '+name,'Rapidité','Vise les cibles virtuelles et touche-les avant la fin.','#e46191','#7744bc','Clique ou touche les cibles. Suis la couleur demandée et évite les cibles interdites.']);
+ });
  const catalog=list.map(([id,title,cat,desc,a,b,help])=>({id,title,cat,desc,colors:[a,b],help}));
  if(typeof module!=='undefined'&&module.exports)module.exports=catalog;
  else root.MAMA_EXTRA_GAMES=catalog;

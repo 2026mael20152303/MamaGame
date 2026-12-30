@@ -24,7 +24,13 @@ const MissionArcade=(()=>{
    e.board=Array.from({length:40},()=>rand()<.27?1:0);let x=0,y=0;e.board[0]=0;
    while(x<7||y<4){if(x<7&&(y===4||rand()<.55))x++;else y++;e.board[y*8+x]=0}e.pos=0;e.turns=0;
   }
+  if(mode==='target'){e.duration=30;e.misses=0;e.spawn=0;e.goal=ri(4);newTarget(e)}
   return e;
+ }
+ function newTarget(e){
+  e.items=Array.from({length:3},(_,i)=>({x:85+e.ri(430),y:90+e.ri(220),r:22+e.ri(13),
+   color:e.ri(4),phase:e.rand()*Math.PI*2,life:.65+e.rand()*.7}));
+  if(e.level===4)e.items[0].color=e.goal;
  }
  function rotate(v,n=1){while(n-->0)v=((v<<1)&15)|((v>>3)&1);return v}
  function near(i,w,h){return [i%w>0?i-1:-1,i%w<w-1?i+1:-1,i>=w?i-w:-1,i<w*(h-1)?i+w:-1].filter(n=>n>=0)}
@@ -49,6 +55,19 @@ const MissionArcade=(()=>{
  }
  function pointer(e,x,y,kind){
   if(e.ended||kind!=='down')return;
+  if(e.mode==='target'){
+   let hit=e.items.findIndex(o=>Math.hypot(x-o.x,y-o.y)<=o.r);
+   if(hit<0){e.misses++;e.score=Math.max(0,e.score-2)}
+   else{
+    let o=e.items[hit],valid=e.level===4?o.color===e.goal:e.level===5?o.color!==3:true;
+    if(valid){e.score+=e.level===3?Math.max(1,Math.round((1-Math.hypot(x-o.x,y-o.y)/o.r)*20)):10;
+     e.items[hit]={x:65+e.ri(470),y:90+e.ri(220),r:22+e.ri(13),color:e.ri(4),phase:e.rand()*6.28,life:.7+e.rand()*.7};
+     if(e.level===4){e.goal=e.ri(4);e.items[hit].color=e.goal}
+    }else{e.misses++;e.score=Math.max(0,e.score-5)}
+   }
+   if(e.level===5&&e.misses>=3){e.ended=true;e.feedback='Trois erreurs'}
+   return;
+  }
   if(e.mode==='flood'&&y>=302&&y<=355){flood(e,Math.floor((x-100)/80));return}
   if(e.mode==='pipes'){let col=Math.floor((x-108)/64),row=Math.floor((y-53)/72);
    if(col>=0&&col<6&&row>=0&&row<4){let i=row*6+col;e.board[i]=rotate(e.board[i]);e.turns++;pipesConnected(e)}}
@@ -65,6 +84,11 @@ const MissionArcade=(()=>{
  }
  function update(e,dt){
   if(e.ended)return;e.elapsed+=dt;e.flash=Math.max(0,e.flash-dt);
+  if(e.mode==='target'){
+   if(e.level===1||e.level===3)e.items.forEach(o=>{o.x=300+Math.sin(e.elapsed*(1+e.level*.25)+o.phase)*220;o.y=195+Math.cos(e.elapsed*.8+o.phase)*105});
+   if(e.level===2)e.items.forEach(o=>{o.life-=dt;if(o.life<=0){o.x=65+e.ri(470);o.y=90+e.ri(220);o.life=.65+e.rand()*.7}});
+   if(e.elapsed>=e.duration){e.ended=true;e.feedback='Temps écoulé'}
+  }
   if(e.mode==='convoy'){
    e.spawn-=dt;if(e.spawn<=0){e.items.push({lane:e.ri(3),y:48,passed:false});e.spawn=.9-e.level*.025}
    e.items.forEach(o=>{o.y+=(125+e.level*8)*dt;if(o.y>280&&o.y<325&&o.lane===e.lane){e.ended=true;e.feedback='Convoi arrêté'}
@@ -130,6 +154,17 @@ const MissionArcade=(()=>{
   if(e.mode==='route'){
    e.board.forEach((v,i)=>{let x=60+i%8*60,y=49+Math.floor(i/8)*60;rect(c,x+2,y+2,56,56,v?'#372748':'#596c93');
     if(i===39)text(c,'★',x+30,y+30,22,'#ffcb64');if(i===e.pos)circle(c,x+30,y+30,13,'#52c9bf')});
+  }
+  if(e.mode==='target'){
+   let palette=['#52c9bf','#ffb45c','#8c8cf5','#f4779e'];
+   for(let x=0;x<600;x+=30)rect(c,x,55,1,300,'#514471');
+   e.items.forEach(o=>{
+    circle(c,o.x,o.y,o.r+3,'#211b3c');circle(c,o.x,o.y,o.r,palette[o.color]);
+    circle(c,o.x,o.y,o.r*.65,'#eee4ff');circle(c,o.x,o.y,o.r*.38,palette[o.color]);circle(c,o.x,o.y,o.r*.12,'#fff');
+    if(e.level===4&&o.color!==e.goal||e.level===5&&o.color===3)text(c,'×',o.x,o.y,24,'#40204d');
+   });
+   text(c,Math.max(0,Math.ceil(e.duration-e.elapsed))+' s · '+e.misses+' erreurs',300,44,14,'#ffe09b');
+   if(e.level===4){circle(c,100,22,10,palette[e.goal]);text(c,'Couleur à toucher',190,22,13)}
   }
   if(e.ended){rect(c,95,137,410,80,'#211b3c');text(c,e.feedback||'Mission terminée',300,162,20,'#ffe09b');text(c,e.score+' points',300,194,16)}
  }
