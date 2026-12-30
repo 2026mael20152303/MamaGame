@@ -32,12 +32,25 @@
  ];
  missions.forEach(([kind,mode,names,desc,help],m)=>names.split('|').forEach((name,i)=>{
   if(mode==='budget'&&i>=3)return;
+  if((['flood','pipes'].includes(mode)&&i>=5)||(['convoy','rescue','memory','route'].includes(mode)&&i>=4))return;
   let colors=[['#329c94','#17616e'],['#dc9554','#885533'],['#648ad8','#3a4b9d'],['#a176d4','#603a95']][(m+i)%4];
   list.push(['w_'+mode+'_'+i,kind+' · '+name,'Stratégie',desc,...colors,help]);
  }));
  ['Stand néon','Cibles mobiles','Reflets rapides','Anneaux de précision','Couleurs flash','Défi sans erreur'].forEach((name,i)=>{
   list.push(['w_target_'+i,'Tir sur cibles · '+name,'Rapidité','Vise les cibles virtuelles et touche-les avant la fin.','#e46191','#7744bc','Clique ou touche les cibles. Suis la couleur demandée et évite les cibles interdites.']);
  });
+ const battles=[
+  ['duel','Duel des arcanes','Cristal rouge|Tour du vent|Cercle lunaire|Royaume violet|Dernier sanctuaire','Affronte un rival fantastique avec tes pouvoirs et ton bouclier.','Choisis une action à chaque tour. Surveille la prochaine attaque magique du rival.'],
+  ['tactics','Conquête tactique','Citadelle solaire|Îles de brume|Vallée des cristaux|Fort des étoiles|Frontière astrale','Capture les balises avant ton rival sur une petite carte.','Touche une case voisine pour avancer. Contrôle les balises dorées en 16 tours.'],
+  ['defense','Défense du portail','Portail de glace|Bastion solaire|Dôme des ombres|Passage émeraude|Nexus nocturne','Place des barrières pour arrêter les anomalies qui approchent.','Touche une voie pour y placer une barrière. Protège le portail pendant 30 secondes.'],
+  ['dodge','Arène de survie','Pluie de comètes|Tempête violette|Nébuleuse rouge|Champ de cristaux|Cercle boréal','Évite les dangers dans une arène fantastique.','Flèches, ZQSD ou touche une destination pour déplacer ton personnage.'],
+  ['runes','Combat des runes','Rune solaire|Sceau lunaire|Grimoire bleu|Runes du désert|Cercle des sages','Compose des suites de runes pour dissiper les maléfices.','Reproduis la suite de trois runes affichée en touchant les cases dans le bon ordre.'],
+  ['timing','Duel de timing','Arène de l’aube|Pont des éclairs|Tour de minuit|Temple des vents|Couronne céleste','Arrête la jauge dans la zone idéale pour gagner le duel.','Clique ou appuie sur Espace quand la jauge passe dans la zone verte. Cinq manches.']
+ ];
+ battles.forEach(([mode,kind,names,desc,help],m)=>names.split('|').forEach((name,i)=>{
+  let colors=[['#a263d2','#543496'],['#dc725e','#8d375c'],['#4ba9bc','#285b91'],['#d39b42','#85552d'],['#58ad88','#276553']][(m+i)%5];
+  list.push(['w_'+mode+'_'+i,kind+' · '+name,mode==='tactics'?'Stratégie':'Arcade',desc,...colors,help]);
+ }));
  const catalog=list.map(([id,title,cat,desc,a,b,help])=>({id,title,cat,desc,colors:[a,b],help}));
  if(typeof module!=='undefined'&&module.exports)module.exports=catalog;
  else root.MAMA_EXTRA_GAMES=catalog;

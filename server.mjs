@@ -74,7 +74,7 @@ function state(s){
   liked:!!get('SELECT 1 FROM likes WHERE actor=? AND game=?',a,id)};
  return {user:s.uid?get('SELECT name FROM users WHERE id=?',s.uid)?.name:null,
   games:games.map(g=>({id:g.id,title:g.title,entry:g.entry,mine:g.owner===s.uid})),stats,
-  scores:Object.fromEntries(s.uid?all('SELECT game,score FROM scores WHERE user_id=?',s.uid).map(r=>[r.game,r.score]):[]),
+  scores:Object.fromEntries(s.uid?all('SELECT game,score FROM scores WHERE user_id=?',s.uid).filter(r=>builtins.includes(r.game)||games.some(g=>g.id===r.game)).map(r=>[r.game,r.score]):[]),
   admin:isAdmin(s),announcements:all('SELECT * FROM announcements ORDER BY id DESC LIMIT 5')};
 }
 function unzip(buf){
@@ -107,7 +107,7 @@ async function handle(req,res){
   if(req.method==='GET'&&!p.startsWith('/api/')){
    let f;
    if(p==='/')f=path.join(root,'index.html');
-   else if(['/app.js','/games.js','/catalog.js','/extra.js','/missions.js'].includes(p))f=path.join(root,p.slice(1));
+   else if(['/app.js','/games.js','/catalog.js','/extra.js','/missions.js','/combat.js'].includes(p))f=path.join(root,p.slice(1));
    else if(p.startsWith('/uploads/')){
     let base=path.join(data,'uploads');f=path.resolve(data,'.'+p);
     if(!f.startsWith(base+path.sep))return reply(403,{error:'Accès refusé.'});
@@ -121,7 +121,7 @@ async function handle(req,res){
    let game=url.searchParams.get('game');
    if(game&&(!builtins.includes(game)&&!get('SELECT 1 FROM games WHERE id=?',game)))return reply(404,{error:'Jeu introuvable.'});
    let ranking=game?all('SELECT u.name,s.score FROM scores s JOIN users u ON u.id=s.user_id WHERE s.game=? AND s.score>0 ORDER BY s.score DESC,u.name COLLATE NOCASE LIMIT 50',game):
-    all('SELECT u.name,sum(s.score) score,count(*) games FROM scores s JOIN users u ON u.id=s.user_id WHERE s.score>0 GROUP BY u.id ORDER BY score DESC,u.name COLLATE NOCASE LIMIT 50');
+    all('SELECT u.name,sum(s.score) score,count(*) games FROM scores s JOIN users u ON u.id=s.user_id WHERE s.score>0 AND (s.game IN ('+builtins.map(()=>'?').join(',')+') OR s.game IN (SELECT id FROM games)) GROUP BY u.id ORDER BY score DESC,u.name COLLATE NOCASE LIMIT 50',...builtins);
    return reply(200,{ranking});
   }
   if(req.method==='GET'&&p==='/api/chat')return reply(200,{messages:all('SELECT m.id,u.name,m.text,m.created FROM messages m JOIN users u ON u.id=m.user_id ORDER BY m.id DESC LIMIT 80').reverse(),banned_until:s.uid?(get('SELECT banned_until FROM moderation WHERE user_id=?',s.uid)?.banned_until||0):0});

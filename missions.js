@@ -4,6 +4,7 @@ const MissionArcade=(()=>{
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
  function start(id){
   let [,mode,level]=id.split('_'),n=Number(level),seed=3917+n*197+mode.split('').reduce((a,c)=>a+c.charCodeAt(0),0)*79;
+  if(['duel','tactics','defense','dodge','runes','timing'].includes(mode))return CombatArcade.start(id);
   const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
   const ri=k=>Math.floor(rand()*k);
   let e={id,mode,level:n,score:0,elapsed:0,ended:false,keys:{},items:[],rand,ri,flash:0,feedback:'',spawn:0};
@@ -46,6 +47,7 @@ const MissionArcade=(()=>{
   if(seen.has(23)){e.ended=true;e.feedback='Réseau relié !';e.score=Math.max(50,1000-e.turns*12)}
  }
  function key(e,k){
+  if(e.combat)return CombatArcade.key(e,k);
   if(e.ended)return;
   let dx=k==='left'?-1:k==='right'?1:0,dy=k==='up'?-1:k==='down'?1:0;
   if(e.mode==='convoy'&&dx)e.lane=clamp(e.lane+dx,0,2);
@@ -54,6 +56,7 @@ const MissionArcade=(()=>{
    if(x>=0&&x<8&&y>=0&&y<5&&!e.board[y*8+x]){e.pos=y*8+x;e.turns++;if(e.pos===39){e.ended=true;e.feedback='Relais atteint !';e.score=Math.max(50,1000-e.turns*10)}}}
  }
  function pointer(e,x,y,kind){
+  if(e.combat)return CombatArcade.pointer(e,x,y,kind);
   if(e.ended||kind!=='down')return;
   if(e.mode==='target'){
    let hit=e.items.findIndex(o=>Math.hypot(x-o.x,y-o.y)<=o.r);
@@ -83,6 +86,7 @@ const MissionArcade=(()=>{
    if(y>305&&x>205&&x<395){e.turns++;if(e.amount.every((v,i)=>v===e.goal[i])){e.ended=true;e.feedback='Base approvisionnée !';e.score=Math.max(100,1000-e.turns*30)}else{e.feedback='Répartition à ajuster';e.flash=2}}}
  }
  function update(e,dt){
+  if(e.combat)return CombatArcade.update(e,dt);
   if(e.ended)return;e.elapsed+=dt;e.flash=Math.max(0,e.flash-dt);
   if(e.mode==='target'){
    if(e.level===1||e.level===3)e.items.forEach(o=>{o.x=300+Math.sin(e.elapsed*(1+e.level*.25)+o.phase)*220;o.y=195+Math.cos(e.elapsed*.8+o.phase)*105});
@@ -115,6 +119,7 @@ const MissionArcade=(()=>{
  function circle(c,x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()}
  function text(c,s,x,y,n=17,col='#fff'){c.fillStyle=col;c.font='700 '+n+'px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText(String(s),x,y)}
  function draw(e,c){
+  if(e.combat)return CombatArcade.draw(e,c);
   rect(c,0,0,W,H,'#211b3c');for(let x=0;x<W;x+=24)for(let y=0;y<H;y+=24)rect(c,x,y,2,2,'#514471');
   text(c,'Mission '+(e.level+1)+' · '+e.score+' pts',300,20,16,'#ffe09b');
   if(e.mode==='flood'){

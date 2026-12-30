@@ -30,7 +30,7 @@ function startEngine(){
  if(isArcade(current)){
   e=engine=Object.assign(arcadeFor(current).start(current),{ctx,canvas});
   $('instructions').textContent=getGame(current).help;
-  if(current.startsWith('w_route_')||current.startsWith('w_rescue_'))addPad([['↑','up'],['←','left'],['↓','down'],['→','right']]);
+  if(current.startsWith('w_route_')||current.startsWith('w_rescue_')||current.startsWith('w_tactics_')||current.startsWith('w_dodge_'))addPad([['↑','up'],['←','left'],['↓','down'],['→','right']]);
   else if(current.startsWith('w_convoy_')||current.startsWith('w_shield_'))addPad([['←','left'],['→','right']]);
   else if(['x_rugby','x_laby','x_2048','x_etoiles'].includes(current))addPad([['↑','up'],['←','left'],['↓','down'],['→','right'],...(current==='x_rugby'?[['Sprint','space']]:[])]);
   else if(['x_course','x_nuages','x_orbite'].includes(current))addPad([['←','left'],['→','right']]);
