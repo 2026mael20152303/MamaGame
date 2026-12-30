@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: mamagame
+    runtime: node
+    plan: starter
+    buildCommand: node --check server.mjs
+    startCommand: node server.mjs
+    disk:
+      name: mamagame-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: HOST
+        value: 0.0.0.0
+      - key: MAMAGAME_DATA_DIR
+        value: /var/data
+      - key: SECURE_COOKIES
+        value: "true"
+      - key: MAMAGAME_ADMIN_CODE
+        sync: false

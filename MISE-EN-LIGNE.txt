@@ -1,0 +1,18 @@
+MAMAGAME — Publication sur Render
+
+1. Crée un dépôt Git privé et ajoute les fichiers de ce dossier.
+2. Sur https://render.com/ crée un Blueprint depuis ce dépôt.
+3. Le fichier render.yaml configure un service Node et un disque persistant.
+   Le service et le disque sont payants. Vérifie le prix avant de confirmer.
+4. Renseigne MAMAGAME_ADMIN_CODE avec un nouveau code long et unique.
+   Tu peux conserver le code initial, mais il est déjà connu et déconseillé.
+5. Lance le déploiement. Render fournira une adresse HTTPS en *.onrender.com.
+6. Connecte-toi via Mon compte > Connexion administrateur.
+
+Pour l’aide ChatGPT, ajoute OPENAI_API_KEY dans les variables secrètes du service.
+Les appels à l’API OpenAI sont facturés séparément selon ton usage.
+
+Les données de la version locale ne sont pas transférées automatiquement.
+Avant d’accueillir du public, fais vérifier la sécurité, les règles de
+modération, les sauvegardes et les obligations de confidentialité.
+Le référencement dans les moteurs de recherche peut prendre du temps.
