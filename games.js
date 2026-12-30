@@ -1,6 +1,6 @@
 let current=null, engine=null, raf=0, pendingSave=0;
-const isArcade=id=>typeof id==='string'&&(id.startsWith('x_')||id.startsWith('w_'));
-const arcadeFor=id=>id.startsWith('w_')?WorldArcade:ExtraArcade;
+const isArcade=id=>typeof id==='string'&&(id.startsWith('x_')||id.startsWith('w_')||id.startsWith('v_'));
+const arcadeFor=id=>id.startsWith('v_')?NovaArcade:id.startsWith('w_')?WorldArcade:ExtraArcade;
 const W=600,H=360;
 function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function rand(n){return Math.floor(Math.random()*n)}
@@ -41,7 +41,8 @@ function startEngine(){
  if(isArcade(current)){
   e=engine=Object.assign(arcadeFor(current).start(current),{ctx,canvas});
   $('instructions').textContent=getGame(current).help;
-  if(current==='w_sandbox_0'){loadWorld(e);addPad([['↑','up'],['←','left'],['↓','down'],['→','right']])}
+  if(current==='v_nova')addPad([['↑ Avancer','up'],['← Tourner','left'],['↓ Reculer','down'],['→ Tourner','right'],['Cible','space'],['Véhicule','interact']]);
+  else if(current==='w_sandbox_0'){loadWorld(e);addPad([['↑','up'],['←','left'],['↓','down'],['→','right']])}
   else if(current.startsWith('w_convoy_')||current.startsWith('w_shield_'))addPad([['←','left'],['→','right']]);
   else if(['x_rugby','x_laby','x_2048','x_etoiles'].includes(current))addPad([['↑','up'],['←','left'],['↓','down'],['→','right'],...(current==='x_rugby'?[['Sprint','space']]:[])]);
   else if(['x_course','x_nuages','x_orbite'].includes(current))addPad([['←','left'],['→','right']]);
@@ -78,7 +79,7 @@ function input(k,down){
  let e=engine;if(!e)return;if(down&&!e.keys[k]&&isArcade(e.id))arcadeFor(e.id).key(e,k);e.keys[k]=down;
  if(e.id==='snake'&&down){let d={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[k];if(d&&!(d[0]===-e.dir[0]&&d[1]===-e.dir[1]))e.next=d}
 }
-const keyMap={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',z:'up',s:'down',a:'left',q:'left',d:'right',' ':'space'};
+const keyMap={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',z:'up',s:'down',a:'left',q:'left',d:'right',e:'interact',' ':'space'};
 document.addEventListener('keydown',ev=>{if(!engine)return;let k=keyMap[ev.key]||keyMap[ev.key.toLowerCase()];if(k){ev.preventDefault();input(k,true)}});
 document.addEventListener('keyup',ev=>{let k=keyMap[ev.key]||keyMap[ev.key.toLowerCase()];if(k)input(k,false)});
 window.addEventListener('blur',()=>{if(engine)engine.keys={}});

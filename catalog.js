@@ -22,6 +22,7 @@
  ];
  list.push(['w_sandbox_0','Monde en blocs','Simulation','Construis ton monde en blocs, explore et sauvegarde tes créations.','#50aa75','#246c61','Choisis un bloc puis touche une case pour construire. Passe en mode retirer pour enlever un bloc. Utilise les flèches pour explorer.']);
  list.push(['w_cards_0','Duel de cartes','Cartes','Choisis tes cartes et affronte le jeu en dix manches.','#d58347','#8a3c77','Choisis une carte dans ta main. La plus forte remporte la manche.']);
+ list.push(['v_nova','Frontière Nova','Arcade','Explore une arène futuriste à la première personne et pilote des véhicules flottants.','#5474c8','#6b388f','Avance et tourne avec les flèches ou ZQSD. Glisse pour regarder, touche pour valider une cible. E ou Véhicule pour monter et descendre. Espace valide une cible.']);
  const catalog=list.map(([id,title,cat,desc,a,b,help])=>({id,title,cat,desc,colors:[a,b],help}));
  if(typeof module!=='undefined'&&module.exports)module.exports=catalog;
  else root.MAMA_EXTRA_GAMES=catalog;

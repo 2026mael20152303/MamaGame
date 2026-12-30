@@ -108,7 +108,7 @@ async function handle(req,res){
   if(req.method==='GET'&&!p.startsWith('/api/')){
    let f;
    if(p==='/')f=path.join(root,'index.html');
-   else if(['/app.js','/games.js','/catalog.js','/extra.js','/worlds.js'].includes(p))f=path.join(root,p.slice(1));
+   else if(['/app.js','/games.js','/catalog.js','/extra.js','/worlds.js','/nova.js'].includes(p))f=path.join(root,p.slice(1));
    else if(p.startsWith('/uploads/')){
     let base=path.join(data,'uploads');f=path.resolve(data,'.'+p);
     if(!f.startsWith(base+path.sep))return reply(403,{error:'Accès refusé.'});
