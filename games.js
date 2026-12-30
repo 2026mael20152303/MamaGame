@@ -8,7 +8,7 @@ async function launch(id){
  current=id;$('gameTitle').textContent=g.title;$('gameDialog').showModal();startEngine();
 }
 function saveScore(){
- if(current&&engine&&engine.score>0&&state.user){api('/api/score',{game:current,score:engine.score}).then(s=>{state.scores=s.scores}).catch(()=>{})}
+ if(current&&engine&&engine.score>0&&state.user&&engine.saved!==engine.score){let e=engine,n=e.score;e.saved=n;api('/api/score',{game:current,score:n}).then(s=>{state.scores=s.scores}).catch(()=>{e.saved=0})}
 }
 function closeGame(){saveScore();cancelAnimationFrame(raf);engine=null;current=null;$('gameDialog').close();$('gameArea').innerHTML=''}
 $('gameDialog').addEventListener('cancel',e=>{e.preventDefault();closeGame()});
@@ -25,7 +25,13 @@ function startEngine(){
  let canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;canvas.tabIndex=0;area.append(canvas);
  let ctx=canvas.getContext('2d');engine={score:0,ctx,canvas,keys:{},last:0,elapsed:0,ended:false,id:current};
  let e=engine;
- if(current==='snake'){
+ if(current.startsWith('x_')){
+  e=engine=Object.assign(ExtraArcade.start(current),{ctx,canvas});
+  $('instructions').textContent=getGame(current).help;
+  if(['x_rugby','x_laby','x_2048','x_etoiles'].includes(current))addPad([['↑','up'],['←','left'],['↓','down'],['→','right'],...(current==='x_rugby'?[['Sprint','space']]:[])]);
+  else if(['x_course','x_nuages','x_orbite'].includes(current))addPad([['←','left'],['→','right']]);
+  else if(['x_vol','x_gravite','x_basket','x_chrono','x_pile'].includes(current))addPad([['Action','space']]);
+ }else if(current==='snake'){
   Object.assign(e,{body:[[9,8],[8,8],[7,8]],dir:[1,0],next:[1,0],tick:0,food:[19,8]});
   $('instructions').textContent='Utilise les flèches ou les boutons pour guider le serpent.';
   addPad([['↑','up'],['←','left'],['↓','down'],['→','right']]);
@@ -48,18 +54,22 @@ function startEngine(){
  }
  canvas.addEventListener('pointerdown',ev=>{canvas.setPointerCapture(ev.pointerId);pointer(ev,true)});
  canvas.addEventListener('pointermove',ev=>pointer(ev,false));
+ canvas.addEventListener('pointerup',ev=>{if(engine?.id.startsWith('x_')){let p=canvas.getBoundingClientRect();ExtraArcade.pointer(engine,(ev.clientX-p.left)*W/p.width,(ev.clientY-p.top)*H/p.height,'up')}});
  canvas.focus();raf=requestAnimationFrame(loop);
 }
 function addPad(items){$('pad').innerHTML=items.map(([t,k])=>'<button data-key="'+k+'">'+t+'</button>').join('');
  $('pad').querySelectorAll('button').forEach(b=>{let k=b.dataset.key;b.onpointerdown=ev=>{ev.preventDefault();b.setPointerCapture(ev.pointerId);input(k,true)};b.onpointerup=()=>input(k,false);b.onpointercancel=()=>input(k,false)});}
 function input(k,down){
- let e=engine;if(!e)return;e.keys[k]=down;
+ let e=engine;if(!e)return;if(down&&!e.keys[k]&&e.id.startsWith('x_'))ExtraArcade.key(e,k);e.keys[k]=down;
  if(e.id==='snake'&&down){let d={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[k];if(d&&!(d[0]===-e.dir[0]&&d[1]===-e.dir[1]))e.next=d}
 }
-document.addEventListener('keydown',ev=>{if(!engine)return;let k={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right'}[ev.key];if(k){ev.preventDefault();input(k,true)}});
-document.addEventListener('keyup',ev=>{let k={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right'}[ev.key];if(k)input(k,false)});
+const keyMap={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',z:'up',s:'down',a:'left',q:'left',d:'right',' ':'space'};
+document.addEventListener('keydown',ev=>{if(!engine)return;let k=keyMap[ev.key]||keyMap[ev.key.toLowerCase()];if(k){ev.preventDefault();input(k,true)}});
+document.addEventListener('keyup',ev=>{let k=keyMap[ev.key]||keyMap[ev.key.toLowerCase()];if(k)input(k,false)});
+window.addEventListener('blur',()=>{if(engine)engine.keys={}});
 function pointer(ev,click){
  let e=engine;if(!e)return;let r=e.canvas.getBoundingClientRect(),x=(ev.clientX-r.left)*W/r.width,y=(ev.clientY-r.top)*H/r.height;
+ if(e.id.startsWith('x_')){ExtraArcade.pointer(e,x,y,click?'down':'move');return}
  if(e.id==='bricks')e.paddle=clamp(x-50,0,500);
  if(e.id==='pong')e.paddle=clamp(y-48,0,264);
  if(!click||e.ended)return;
@@ -93,7 +103,9 @@ function rect(c,x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
 function circle(c,x,y,r,color){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()}
 function label(c,s,x,y,size=20,color='#fff'){c.fillStyle=color;c.font='700 '+size+'px Segoe UI, sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(s,x,y)}
 function loop(now){
- let e=engine;if(!e)return;let dt=e.last?Math.min(.04,(now-e.last)/1000):0;e.last=now;e.elapsed+=dt;
+ let e=engine;if(!e)return;let dt=e.last?Math.min(.04,(now-e.last)/1000):0;e.last=now;
+ if(e.id.startsWith('x_')){ExtraArcade.update(e,dt);ExtraArcade.draw(e,e.ctx);$('score').textContent='Score '+e.score;if(e.ended&&!e.endSaved){e.endSaved=true;saveScore()}raf=requestAnimationFrame(loop);return}
+ e.elapsed+=dt;
  let c=e.ctx;rect(c,0,0,W,H,'#21183a');
  for(let x=0;x<W;x+=20)for(let y=0;y<H;y+=20)rect(c,x,y,1,1,'#59477a');
  if(e.id==='snake'){

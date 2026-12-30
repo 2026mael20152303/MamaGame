@@ -45,6 +45,7 @@
 <footer>MamaGame · Arcade gratuite · Jouer ensemble, avec respect.</footer>
 <dialog id="gameDialog"><div class="modalhead"><h2 id="gameTitle"></h2><button class="close" onclick="closeGame()" aria-label="Fermer">×</button></div><div class="modalbody"><div id="gameArea" class="gamearea"></div><div class="gamebar"><strong id="score">Score 0</strong><button class="secondary" onclick="restartGame()">↻ Recommencer</button></div><p class="muted" id="instructions"></p><div id="pad" class="pad"></div></div></dialog>
 <div id="toast" class="toast hidden" role="status"></div>
+<script src="/catalog.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const games=[
@@ -56,6 +57,7 @@ const games=[
  {id:'reaction',title:'Réflexe',cat:'Rapidité',desc:'Teste ta vitesse de réaction.',colors:['#f1a62e','#e27826']},
  {id:'pong',title:'Pong',cat:'Arcade',desc:'Renvoie la balle face à l’ordinateur.',colors:['#22a5a9','#146c87']}
 ];
+games.push(...MAMA_EXTRA_GAMES);
 let state={user:null,games:[],stats:{},scores:{},admin:false,announcements:[]},page='home',filter='Tous',rankMode='plays',timerToast,chatTimer;
 function toast(s){$('toast').textContent=s;$('toast').classList.remove('hidden');clearTimeout(timerToast);timerToast=setTimeout(()=>$('toast').classList.add('hidden'),3800)}
 async function api(path,data={},opts={}){try{let r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),...opts});let j=await r.json();if(!r.ok)throw Error(j.error||'Erreur');return j}catch(e){toast(e.message);throw e}}
@@ -73,6 +75,8 @@ function art(g){
  reaction:'<path d="M158 40l-47 65h34l-12 49 58-75h-38z" fill="#ffe7a0" stroke="#b85d24" stroke-width="4" stroke-linejoin="round"/><path d="M90 69l14 7m-22 20h18m101 20l15 8" stroke="#ffdc83" stroke-width="5" stroke-linecap="round"/>',
  pong:'<rect x="87" y="51" width="116" height="102" rx="12" fill="#176c80" stroke="#9ef8e2" stroke-width="3"/><path d="M145 58v90" stroke="#9ef8e2" stroke-width="3" stroke-dasharray="6 6"/><rect x="96" y="76" width="9" height="38" rx="4" fill="#fff2b0"/><rect x="185" y="103" width="9" height="38" rx="4" fill="#fff2b0"/><circle cx="163" cy="90" r="7" fill="#ffb55b"/>'
  };
+ let symbols={x_cibles:'◎',x_rugby:'🏉',x_basket:'🏀',x_course:'🏎',x_2048:'2048',x_simon:'🎵',x_taquin:'▦',x_dix:'10',x_laby:'◇',x_vol:'🎈',x_etoiles:'★',x_bulles:'●',x_orbite:'◉',x_gravite:'↕',x_chrono:'⏱',x_nuages:'☁',x_tri:'▲',x_golf:'⛳',x_pile:'▰'};
+ if(symbols[g.id])shapes[g.id]='<text x="150" y="113" font-family="system-ui,sans-serif" font-weight="900" font-size="66" text-anchor="middle" fill="#fff3cf" stroke="#382251" stroke-width="1">'+symbols[g.id]+'</text>';
  let id='g'+g.id;
  return '<svg viewBox="0 0 300 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="'+id+'" x2="1" y2="1"><stop stop-color="'+g.colors[0]+'"/><stop offset="1" stop-color="'+g.colors[1]+'"/></linearGradient><pattern id="p'+id+'" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.5" fill="#fff" opacity=".23"/></pattern></defs><rect width="300" height="180" fill="url(#'+id+')"/><path d="M0 148L300 26v43L0 180z" fill="#fff" opacity=".07"/><rect width="300" height="180" fill="url(#p'+id+')"/><g fill="#fff" opacity=".65"><path d="M51 83l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path d="M247 60l3 6 6 3-6 3-3 6-3-6-6-3 6-3z"/></g>'+(shapes[g.id]||'<text x="150" y="120" font-size="55" text-anchor="middle" fill="white">✦</text>')+'</svg>'
 }
@@ -81,13 +85,35 @@ function draw(){ $('account').textContent=state.user?'◉ '+state.user:'Mon comp
  renderCards();
 }
 function go(p){page=p;clearInterval(chatTimer);document.querySelectorAll('.view').forEach(e=>e.classList.add('hidden'));$(p==='account'?'accountView':p).classList.remove('hidden');draw();window.scrollTo(0,0);if(p==='rank')renderRank();if(p==='library')renderLibrary();if(p==='account')renderAccount();if(p==='chat'){renderChat();chatTimer=setInterval(loadChat,4000)}if(p==='admin')renderAdmin()}
-function renderCards(){let cats=['Tous','Arcade','Réflexion','Rapidité','Favoris',...(state.games.length?['Communauté']:[])];$('chips').innerHTML=cats.map(c=>'<button class="chip '+(filter===c?'active':'')+'" onclick="setFilter(\''+c+'\')">'+c+'</button>').join('');let q=($('search').value||'').toLowerCase();let list=allGames().filter(g=>(filter==='Tous'||filter===g.cat||filter==='Favoris'&&state.stats[g.id]?.liked)&&g.title.toLowerCase().includes(q));$('cards').innerHTML=list.map(card).join('')||'<p class="muted">Aucun jeu trouvé.</p>'}
+function renderCards(){let cats=['Tous','Arcade','Réflexion','Rapidité','Sport','Course','Favoris',...(state.games.length?['Communauté']:[])];$('chips').innerHTML=cats.map(c=>'<button class="chip '+(filter===c?'active':'')+'" onclick="setFilter(\''+c+'\')">'+c+'</button>').join('');let q=($('search').value||'').toLowerCase();let list=allGames().filter(g=>(filter==='Tous'||filter===g.cat||filter==='Favoris'&&state.stats[g.id]?.liked)&&g.title.toLowerCase().includes(q));$('cards').innerHTML=list.map(card).join('')||'<p class="muted">Aucun jeu trouvé.</p>'}
 function setFilter(c){filter=c;renderCards()}
 function card(g){let s=state.stats[g.id]||{};return '<article class="card"><div class="art" onclick="launch(\''+g.id+'\')">'+art(g)+'<span class="tag">'+g.cat+'</span><button class="heart '+(s.liked?'liked':'')+'" aria-label="Aimer '+esc(g.title)+'" onclick="event.stopPropagation();like(\''+g.id+'\')">'+(s.liked?'♥':'♡')+'</button></div><div class="cardbody"><h3>'+esc(g.title)+'</h3><div class="meta"><span>▶ '+(s.plays||0)+' parties</span><span>♥ '+(s.likes||0)+'</span></div><div class="cardfoot"><button class="play" onclick="launch(\''+g.id+'\')">▶ Jouer</button><span class="mini">Gratuit</span></div></div></article>'}
 async function like(id){try{state=await api('/api/like',{game:id});draw();if(page==='rank')renderRank();if(page==='library')renderLibrary()}catch(e){}}
-function renderRank(){let key=rankMode;let list=allGames().sort((a,b)=>(state.stats[b.id]?.[key]||0)-(state.stats[a.id]?.[key]||0));$('rank').innerHTML='<h2>Classements</h2><p class="sub">Les jeux préférés de la communauté.</p><div class="chips" style="margin-top:16px"><button class="chip '+(key==='plays'?'active':'')+'" onclick="rankMode=\'plays\';renderRank()">▶ Les plus joués</button><button class="chip '+(key==='likes'?'active':'')+'" onclick="rankMode=\'likes\';renderRank()">♥ Les plus aimés</button></div><div class="panel">'+list.map((g,i)=>'<div class="rankrow"><span class="ranknum">'+(i+1)+'</span><strong>'+esc(g.title)+'</strong><span class="muted">'+(state.stats[g.id]?.[key]||0)+' '+(key==='plays'?'parties':'likes')+'</span><button class="play" onclick="launch(\''+g.id+'\')">Jouer</button></div>').join('')+'</div>'}
+let rankGame='snake',rankRequest=0;
+async function renderRank(){
+ let key=rankMode,request=++rankRequest,all=allGames(),root=$('rank');
+ let tabs=[['plays','▶ Les plus joués'],['likes','♥ Les plus aimés'],['players','🏆 Meilleurs joueurs'],['scores','🎯 Scores par jeu']];
+ root.innerHTML='<h2>Hall des champions</h2><p class="sub">Compare les jeux et retrouve les meilleurs scores de la communauté.</p><div class="chips" style="margin-top:16px">'+tabs.map(([k,t])=>'<button class="chip '+(key===k?'active':'')+'" data-rank="'+k+'">'+t+'</button>').join('')+'</div><div id="rankContent" class="panel" style="margin-top:16px"></div>';
+ root.querySelectorAll('[data-rank]').forEach(btn=>btn.onclick=()=>{rankMode=btn.dataset.rank;renderRank()});
+ let content=$('rankContent');
+ if(key==='plays'||key==='likes'){
+  let list=all.slice().sort((a,b)=>(state.stats[b.id]?.[key]||0)-(state.stats[a.id]?.[key]||0)||a.title.localeCompare(b.title,'fr'));
+  content.innerHTML='<h3>'+(key==='plays'?'Jeux les plus joués':'Jeux les plus aimés')+'</h3>'+list.map((g,i)=>'<div class="rankrow"><span class="ranknum">'+(i+1)+'</span><strong>'+esc(g.title)+'</strong><span class="muted">'+(state.stats[g.id]?.[key]||0)+' '+(key==='plays'?'parties':'likes')+'</span><button class="play" data-play="'+esc(g.id)+'">Jouer</button></div>').join('');
+  content.querySelectorAll('[data-play]').forEach(btn=>btn.onclick=()=>launch(btn.dataset.play));return;
+ }
+ if(key==='scores'){
+  if(!all.some(g=>g.id===rankGame))rankGame=all[0].id;
+  content.innerHTML='<label class="field">Choisir un jeu<select id="rankSelect">'+all.map(g=>'<option value="'+esc(g.id)+'" '+(g.id===rankGame?'selected':'')+'>'+esc(g.title)+'</option>').join('')+'</select></label><div id="rankResults"></div>';
+  $('rankSelect').onchange=e=>{rankGame=e.target.value;renderRank()};
+ }else content.innerHTML='<h3>Champions du classement général</h3><p class="muted">Total des meilleurs scores de chaque jeu.</p><div id="rankResults"></div>';
+ let box=$('rankResults');box.textContent='Chargement…';
+ try{let r=await fetch('/api/rankings'+(key==='scores'?'?game='+encodeURIComponent(rankGame):'')),j=await r.json();if(!r.ok)throw Error(j.error);if(request!==rankRequest||page!=='rank')return;
+  box.innerHTML=j.ranking.length?j.ranking.map((u,i)=>'<div class="rankrow"><span class="ranknum">'+(['🥇','🥈','🥉'][i]||i+1)+'</span><strong>'+esc(u.name)+'</strong><span class="muted">'+u.score+' pts'+(key==='players'?' · '+u.games+' jeux':'')+'</span></div>').join(''):'<p class="muted">Aucun score enregistré pour le moment. Connecte-toi et joue pour apparaître ici.</p>';
+ }catch(e){if(request===rankRequest)box.textContent='Classement indisponible pour le moment.'}
+}
 </script>
 <script src="/app.js"></script>
+<script src="/extra.js"></script>
 <script src="/games.js"></script>
 </body>
 </html>

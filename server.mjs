@@ -1,4 +1,5 @@
 import http from 'node:http';
+import extraCatalog from './catalog.js';
 import {mkdtempSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {restore,save} from './free-storage.mjs';
@@ -26,7 +27,7 @@ CREATE TABLE IF NOT EXISTS attempts(address TEXT PRIMARY KEY,count INTEGER,until
 CREATE TABLE IF NOT EXISTS announcements(id INTEGER PRIMARY KEY,text TEXT,created INTEGER);
 CREATE TABLE IF NOT EXISTS admin_identity(id INTEGER PRIMARY KEY CHECK(id=1),user_id INTEGER);
 `);
-const builtins=['snake','bricks','memory','click','ttt','reaction','pong'];
+const builtins=['snake','bricks','memory','click','ttt','reaction','pong',...extraCatalog.map(g=>g.id)];
 const get=(sql,...v)=>db.prepare(sql).get(...v),all=(sql,...v)=>db.prepare(sql).all(...v),run=(sql,...v)=>db.prepare(sql).run(...v);
 const now=()=>Math.floor(Date.now()/1000), token=()=>randomBytes(32).toString('hex');
 const hash=s=>createHash('sha256').update(s).digest('hex');
@@ -105,7 +106,7 @@ async function handle(req,res){
   if(req.method==='GET'&&!p.startsWith('/api/')){
    let f;
    if(p==='/')f=path.join(root,'index.html');
-   else if(['/app.js','/games.js'].includes(p))f=path.join(root,p.slice(1));
+   else if(['/app.js','/games.js','/catalog.js','/extra.js'].includes(p))f=path.join(root,p.slice(1));
    else if(p.startsWith('/uploads/')){
     let base=path.join(data,'uploads');f=path.resolve(data,'.'+p);
     if(!f.startsWith(base+path.sep))return reply(403,{error:'Accès refusé.'});
@@ -115,10 +116,17 @@ async function handle(req,res){
   }
   s=session(req);
   if(req.method==='GET'&&p==='/api/state')return reply(200,state(s));
+  if(req.method==='GET'&&p==='/api/rankings'){
+   let game=url.searchParams.get('game');
+   if(game&&(!builtins.includes(game)&&!get('SELECT 1 FROM games WHERE id=?',game)))return reply(404,{error:'Jeu introuvable.'});
+   let ranking=game?all('SELECT u.name,s.score FROM scores s JOIN users u ON u.id=s.user_id WHERE s.game=? AND s.score>0 ORDER BY s.score DESC,u.name COLLATE NOCASE LIMIT 50',game):
+    all('SELECT u.name,sum(s.score) score,count(*) games FROM scores s JOIN users u ON u.id=s.user_id WHERE s.score>0 GROUP BY u.id ORDER BY score DESC,u.name COLLATE NOCASE LIMIT 50');
+   return reply(200,{ranking});
+  }
   if(req.method==='GET'&&p==='/api/chat')return reply(200,{messages:all('SELECT m.id,u.name,m.text,m.created FROM messages m JOIN users u ON u.id=m.user_id ORDER BY m.id DESC LIMIT 80').reverse(),banned_until:s.uid?(get('SELECT banned_until FROM moderation WHERE user_id=?',s.uid)?.banned_until||0):0});
   if(req.method==='GET'&&p==='/api/admin'){
    if(!isAdmin(s))return reply(403,{error:'Accès administrateur requis.'});
-   return reply(200,{users:all('SELECT u.name,coalesce(m.banned_until,0) banned_until FROM users u LEFT JOIN moderation m ON u.id=m.user_id ORDER BY u.name'),ai_ready:!!process.env.OPENAI_API_KEY});
+   return reply(200,{users:all('SELECT u.name,coalesce(m.banned_until,0) banned_until FROM users u LEFT JOIN moderation m ON u.id=m.user_id ORDER BY u.name')});
   }
   if(req.method!=='POST')return reply(404,{error:'Introuvable.'});
   if(req.headers.origin&&new URL(req.headers.origin).host!==req.headers.host)return reply(403,{error:'Origine refusée.'});
@@ -187,13 +195,6 @@ async function handle(req,res){
    }else if(p==='/api/admin/publish'){
     let text=String(d.text||'').trim();if(!text||text.length>1000)fail('Annonce de 1 à 1 000 caractères.');
     run('INSERT INTO announcements(text,created) VALUES(?,?)',text,now());
-   }else if(p==='/api/admin/ai'){
-    if(!process.env.OPENAI_API_KEY)fail('Configure OPENAI_API_KEY sur le serveur.');
-    let prompt=String(d.text||'').trim().slice(0,2000);if(!prompt)fail('Décris la mise à jour.');
-    let r=await fetch('https://api.openai.com/v1/responses',{method:'POST',headers:{Authorization:'Bearer '+process.env.OPENAI_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({model:process.env.OPENAI_MODEL||'gpt-4.1-mini',input:'Rédige une courte annonce en français pour MamaGame à partir de ces informations. N’invente aucune fonctionnalité livrée. Informations : '+prompt})});
-    if(!r.ok)fail('API OpenAI indisponible ou clé invalide.');
-    let j=await r.json(),draft=(j.output||[]).flatMap(x=>x.content||[]).filter(x=>x.type==='output_text').map(x=>x.text).join('\n');
-    if(!draft)fail('Aucun texte reçu.');return reply(200,{draft});
    }else fail('Action inconnue.');
   }else fail('Action inconnue.');
   await reply(200,state(s));

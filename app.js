@@ -40,12 +40,17 @@ async function loadChat(){
  }catch(e){}
 }
 async function renderAdmin(){
- const el=$('admin');el.innerHTML='<h2>Espace administrateur</h2><p class="sub">Annonces, modération et aide à la rédaction.</p><div id="adminContent" class="panel">Chargement…</div>';
- try{let r=await fetch('/api/admin'),j=await r.json();if(!r.ok)throw Error(j.error);$('adminContent').innerHTML='<h3>Mise à jour et annonce</h3><p class="muted">'+(j.ai_ready?'ChatGPT est configuré. Relis le brouillon avant publication.':'Pour activer ChatGPT, configure OPENAI_API_KEY sur le serveur.')+'</p><form class="form" id="aiForm"><label class="field">Décris la mise à jour<input name="text" maxlength="2000" required></label><button class="secondary">Préparer un brouillon avec ChatGPT</button></form><hr><form class="form" id="publishForm"><label class="field">Annonce à publier<textarea name="text" id="draft" rows="5" maxlength="1000" required></textarea></label><button class="primary">Publier l’annonce</button></form><hr><h3>Modération du salon</h3><div id="users"></div>';
- $('aiForm').onsubmit=async e=>{e.preventDefault();let b=e.target.querySelector('button');b.disabled=true;try{let result=await api('/api/admin/ai',Object.fromEntries(new FormData(e.target)));$('draft').value=result.draft.slice(0,1000)}catch(err){}finally{b.disabled=false}};
- $('publishForm').onsubmit=async e=>{e.preventDefault();try{state=await api('/api/admin/publish',Object.fromEntries(new FormData(e.target)));e.target.reset();toast('Annonce publiée.')}catch(err){}};
- $('users').innerHTML=j.users.map(u=>'<div class="rankrow"><strong>'+esc(u.name)+'</strong><span class="muted">'+(u.banned_until>Date.now()/1000?'Suspendu':'Actif')+'</span><button class="secondary" data-name="'+esc(u.name)+'" data-unban="'+(u.banned_until>Date.now()/1000)+'">'+(u.banned_until>Date.now()/1000?'Réintégrer':'Suspendre 24 h')+'</button></div>').join('');
- $('users').onclick=async e=>{let b=e.target.closest('button[data-name]');if(!b)return;try{await api('/api/admin/ban',{name:b.dataset.name,unban:b.dataset.unban==='true'});renderAdmin()}catch(err){}};
+ const el=$('admin');el.innerHTML='<h2>Espace administrateur</h2><p class="sub">Annonces et modération.</p><div id="adminContent" class="panel">Chargement…</div>';
+ try{
+  let r=await fetch('/api/admin'),j=await r.json();if(!r.ok)throw Error(j.error);
+  $('adminContent').innerHTML='<h3>Préparer une mise à jour</h3><p class="muted">Ouvre ChatGPT pour préparer les changements de MamaGame. Tu pourras ensuite revenir publier ton annonce ici.</p><div class="row"><a class="play" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">Ouvrir ChatGPT ↗</a><button class="secondary" id="copyPrompt">Copier la demande</button></div><hr><form class="form" id="publishForm"><label class="field">Annonce à publier<textarea name="text" id="draft" rows="5" maxlength="1000" required></textarea></label><button class="primary">Publier l’annonce</button></form><hr><h3>Modération du salon</h3><div id="users"></div>';
+  $('copyPrompt').onclick=async()=>{
+   let prompt='Aide-moi à préparer une mise à jour de MamaGame, mon site de jeux gratuits : https://mamagame-communaute.onrender.com/ . Je souhaite modifier les jeux ou les fonctionnalités. Demande-moi les changements voulus et aide-moi à préparer une annonce après vérification.';
+   try{await navigator.clipboard.writeText(prompt);toast('Demande copiée. Colle-la dans ChatGPT.')}catch(e){let t=document.createElement('textarea');t.value=prompt;$('adminContent').append(t);t.select();toast('Copie le texte sélectionné.')}
+  };
+  $('publishForm').onsubmit=async e=>{e.preventDefault();try{state=await api('/api/admin/publish',Object.fromEntries(new FormData(e.target)));e.target.reset();toast('Annonce publiée.')}catch(err){}};
+  $('users').innerHTML=j.users.map(u=>'<div class="rankrow"><strong>'+esc(u.name)+'</strong><span class="muted">'+(u.banned_until>Date.now()/1000?'Suspendu':'Actif')+'</span><button class="secondary" data-name="'+esc(u.name)+'" data-unban="'+(u.banned_until>Date.now()/1000)+'">'+(u.banned_until>Date.now()/1000?'Réintégrer':'Suspendre 24 h')+'</button></div>').join('');
+  $('users').onclick=async e=>{let b=e.target.closest('button[data-name]');if(!b)return;try{await api('/api/admin/ban',{name:b.dataset.name,unban:b.dataset.unban==='true'});renderAdmin()}catch(err){}};
  }catch(e){$('adminContent').textContent=e.message}
 }
 refresh();
