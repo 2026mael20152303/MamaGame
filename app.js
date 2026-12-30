@@ -61,6 +61,14 @@ async function renderAdmin(){
  }catch(e){$('adminContent').textContent=e.message}
 }
 refresh();
+function renderAssistantAI(){
+ const el=$('assistantAI');
+ el.innerHTML='<h2>Assistant IA</h2><p class="sub">Prépare tes idées de jeux et de mises à jour.</p><div class="ai-intro"><h3>ChatGPT</h3><p>Écris ta demande, copie-la puis colle-la dans ChatGPT. Tu peux aussi discuter librement avec ChatGPT.</p><a class="play" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">Ouvrir ChatGPT ↗</a></div><div class="panel"><form class="form" id="aiRequest"><label class="field">Ta demande<textarea name="request" rows="5" maxlength="4000" placeholder="Par exemple, imagine un nouveau jeu de labyrinthe…"></textarea></label><button class="primary">Copier ma demande</button></form></div>';
+ $('aiRequest').onsubmit=async e=>{e.preventDefault();let request=e.target.elements.request.value.trim();if(!request){toast('Écris une demande d’abord.');return}
+  let prompt='Aide-moi avec MamaGame : https://mamagame-communaute.onrender.com/\n'+request;
+  try{await navigator.clipboard.writeText(prompt);toast('Demande copiée. Colle-la dans ChatGPT.')}catch(err){let t=document.createElement('textarea');t.value=prompt;el.append(t);t.select();toast('Copie le texte sélectionné.')}
+ };
+}
 async function renderDeveloper(){
  const root=$('developer');
  root.innerHTML='<h2>Espace développeur</h2><p class="sub">Prépare les évolutions de MamaGame.</p><div class="panel" id="devContent">Chargement…</div>';
