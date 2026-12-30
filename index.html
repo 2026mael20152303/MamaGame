@@ -20,6 +20,24 @@ body{background:radial-gradient(ellipse at 10% 12%,#eee5ff 0,transparent 35%),#f
 @media(max-width:540px){.bar{padding:9px 12px}.brand{font-size:20px;gap:5px}.logo{width:32px;height:32px;border-radius:9px}.ai-button{font-size:12px;padding:9px}.account{font-size:12px;padding:9px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.art{height:105px}.cardbody{padding:10px}.cardbody h3{font-size:16px}.meta{font-size:11px;gap:6px;flex-wrap:wrap}.cardfoot{margin-top:8px}.cardfoot .play{padding:7px;font-size:12px}.cardfoot .mini{display:none}.tag{top:5px;left:5px;font-size:9px;padding:3px 5px}.heart{top:5px;right:5px;width:25px;height:25px;font-size:16px}.card{border-radius:13px}.panel{padding:15px}.rankrow{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 </style>
+<style>
+body{background:radial-gradient(ellipse at 92% 10%,#ece2ff 0,transparent 30%),#f7f5fd}
+header{background:#282043;border-color:#463668;box-shadow:0 3px 14px #23143e25}
+.brand{color:#fff}.brand b{color:#c6a9ff}nav button{color:#e0d7f0}nav button.active,nav button:hover{background:#49346d;color:#fff}
+.account{background:#f3eaff;color:#432378}.bar{min-height:68px}
+.wrap{padding-top:25px}.hero{min-height:330px;background:radial-gradient(ellipse at 76% 32%,#a56af2 0,transparent 40%),linear-gradient(112deg,#30205e,#5433a6 62%,#8145df)}
+.hero-copy{padding-top:33px;padding-bottom:33px}.hero h1{letter-spacing:-.06em}.hero-art{filter:drop-shadow(0 10px 12px #29145235)}
+.quick-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:18px 0 27px}
+.quick{border:1px solid #e1d5f3;border-radius:17px;background:#fff;display:flex;align-items:center;text-align:left;gap:12px;padding:14px;color:#31234d;box-shadow:0 4px 12px #3520650b}
+.quick:hover{border-color:#a88ae1;transform:translateY(-2px)}.quick-icon{width:44px;height:44px;flex:none;border-radius:12px;display:grid;place-items:center;font-size:25px;background:#e5f6e8;color:#267b50}
+.quick:nth-child(2) .quick-icon{background:#ffe9cd;color:#a45621}.quick:nth-child(3) .quick-icon{background:#e8e3ff;color:#6045b8}
+.quick strong,.quick small{display:block}.quick small{font-weight:500;color:var(--muted);margin-top:3px;line-height:1.3}
+.carddesc{color:var(--muted);font-size:13px;line-height:1.4;margin:5px 0 8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:36px}
+.section-head h2{color:#2e214b}.section-head .sub{display:flex;gap:8px;align-items:center}.count-pill{background:#e9ddff;color:#5831a7;border-radius:20px;padding:3px 9px;font-size:12px;font-weight:800}
+.cardbody h3{font-size:19px}.cardfoot{margin-top:9px}.art{background:#483676}.panel a.play{text-decoration:none;display:inline-block}
+@media(max-width:850px){.bar{min-height:0}.quick{padding:10px;gap:8px}.quick-icon{width:36px;height:36px;font-size:21px}}
+@media(max-width:540px){.quick-links{gap:7px;margin:10px 0 16px}.quick{flex-direction:column;align-items:flex-start;padding:9px;border-radius:12px;font-size:12px}.quick small{font-size:10px}.quick-icon{width:30px;height:30px;font-size:18px}.hero{min-height:0}.cardbody h3{font-size:16px}.carddesc{font-size:11px;min-height:30px}}
+</style>
 </head>
 <body>
 <header><div class="bar">
@@ -45,8 +63,13 @@ body{background:radial-gradient(ellipse at 10% 12%,#eee5ff 0,transparent 35%),#f
 <path d="M119 210l57-6-2 53-55 5z" fill="#642a91"/><path d="M132 220l29-3v7l-29 3z" fill="#321b5d"/><circle cx="145" cy="239" r="5" fill="#ffce77"/>
 <path d="M220 62l13 7 3 65-19-3z" fill="#d95a80"/><path d="M219 194l17-10 2 52-20 13z" fill="#81306d"/>
 </g></svg></div></div>
+<div class="quick-links">
+ <button class="quick" onclick="launch('w_sandbox_0')"><span class="quick-icon">▦</span><span><strong>Monde en blocs</strong><small>Construis et explore</small></span></button>
+ <button class="quick" onclick="launch('w_cards_0')"><span class="quick-icon">♠</span><span><strong>Duel de cartes</strong><small>Joue dix manches</small></span></button>
+ <button class="quick" onclick="launch('v_nova')"><span class="quick-icon">⌖</span><span><strong>Frontière Nova</strong><small>Arène en vue subjective</small></span></button>
+</div>
 <div id="announcements"></div>
-<div id="catalog"><div class="section-head"><div><h2>La bibliothèque</h2><p class="sub">Choisis un jeu et lance la partie.</p></div><label class="search">⌕ <input id="search" placeholder="Rechercher un jeu" oninput="renderCards()"></label></div>
+<div id="catalog"><div class="section-head"><div><h2>La bibliothèque</h2><p class="sub">Choisis un jeu et lance la partie. <span class="count-pill" id="gameCount"></span></p></div><label class="search">⌕ <input id="search" placeholder="Rechercher un jeu" oninput="renderCards()"></label></div>
 <div class="chips" id="chips"></div><div class="grid" id="cards"></div><div id="moreGames" class="more-wrap"></div></div>
 <div class="panel"><h2>Jeux partagés sur GDevelop</h2><p class="sub">Découvre ces jeux de la communauté. Ils s’ouvrent sur gd.games.</p><div class="row" style="margin-top:14px"><a class="play" href="https://gd.games/eraygle/sandbox-template" target="_blank" rel="noopener noreferrer">Sandbox Template · ErayGLE ↗</a><a class="play" href="https://gd.games/funnycreator789/klondike" target="_blank" rel="noopener noreferrer">Solitaire! · funnycreator789 ↗</a></div></div>
 </section>
@@ -98,7 +121,7 @@ function art(g){
  let id='g'+g.id;
  return '<svg viewBox="0 0 300 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="'+id+'" x2="1" y2="1"><stop stop-color="'+g.colors[0]+'"/><stop offset="1" stop-color="'+g.colors[1]+'"/></linearGradient><pattern id="p'+id+'" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.5" fill="#fff" opacity=".23"/></pattern></defs><rect width="300" height="180" fill="url(#'+id+')"/><path d="M0 148L300 26v43L0 180z" fill="#fff" opacity=".07"/><rect width="300" height="180" fill="url(#p'+id+')"/><g fill="#fff" opacity=".65"><path d="M51 83l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path d="M247 60l3 6 6 3-6 3-3 6-3-6-6-3 6-3z"/></g>'+(shapes[g.id]||'<text x="150" y="120" font-size="55" text-anchor="middle" fill="white">✦</text>')+'</svg>'
 }
-function draw(){ $('account').textContent=state.user?'◉ '+state.user:'Mon compte';$('nav').innerHTML=[['home','Découvrir'],['rank','Classements'],['library','Mes jeux'],['chat','Discussion'],['admin','Admin'],...(state.admin?[['developer','Développeur']]:[])].map(([id,t])=>'<button class="'+(page===id?'active':'')+'" onclick="go(\''+id+'\')">'+t+'</button>').join('');
+function draw(){ $('account').textContent=state.user?'◉ '+state.user:'Mon compte';$('gameCount').textContent=allGames().length+' jeux';$('nav').innerHTML=[['home','Découvrir'],['rank','Classements'],['library','Mes jeux'],['chat','Discussion'],['admin','Admin'],...(state.admin?[['developer','Développeur']]:[])].map(([id,t])=>'<button class="'+(page===id?'active':'')+'" onclick="go(\''+id+'\')">'+t+'</button>').join('');
  $('announcements').innerHTML=state.announcements.slice(0,2).map(a=>'<div class="notice"><b>📣 Annonce MamaGame</b><br>'+esc(a.text)+'</div>').join('');
  renderCards();
 }
@@ -106,7 +129,7 @@ function go(p){page=p;clearInterval(chatTimer);document.querySelectorAll('.view'
 let visibleGames=24,catalogKey='';
 function renderCards(){let cats=['Tous','Arcade','Réflexion','Rapidité','Sport','Course','Simulation','Cartes','Favoris',...(state.games.length?['Communauté']:[])];$('chips').innerHTML=cats.map(c=>'<button class="chip '+(filter===c?'active':'')+'" onclick="setFilter(\''+c+'\')">'+c+'</button>').join('');let q=($('search').value||'').toLowerCase(),key=filter+'|'+q;if(key!==catalogKey){catalogKey=key;visibleGames=24}let list=allGames().filter(g=>(filter==='Tous'||filter===g.cat||filter==='Favoris'&&state.stats[g.id]?.liked)&&g.title.toLowerCase().includes(q));$('cards').innerHTML=list.slice(0,visibleGames).map(card).join('')||'<p class="muted">Aucun jeu trouvé.</p>';$('moreGames').innerHTML=list.length>visibleGames?'<button class="secondary" onclick="visibleGames+=24;renderCards()">Afficher plus de jeux ('+visibleGames+'/'+list.length+')</button>':''}
 function setFilter(c){filter=c;renderCards()}
-function card(g){let s=state.stats[g.id]||{};return '<article class="card"><div class="art" onclick="launch(\''+g.id+'\')">'+art(g)+'<span class="tag">'+g.cat+'</span><button class="heart '+(s.liked?'liked':'')+'" aria-label="Aimer '+esc(g.title)+'" onclick="event.stopPropagation();like(\''+g.id+'\')">'+(s.liked?'♥':'♡')+'</button></div><div class="cardbody"><h3>'+esc(g.title)+'</h3><div class="meta"><span>▶ '+(s.plays||0)+' parties</span><span>♥ '+(s.likes||0)+'</span></div><div class="cardfoot"><button class="play" onclick="launch(\''+g.id+'\')">▶ Jouer</button><span class="mini">Gratuit</span></div></div></article>'}
+function card(g){let s=state.stats[g.id]||{};return '<article class="card"><div class="art" onclick="launch(\''+g.id+'\')">'+art(g)+'<span class="tag">'+g.cat+'</span><button class="heart '+(s.liked?'liked':'')+'" aria-label="Aimer '+esc(g.title)+'" onclick="event.stopPropagation();like(\''+g.id+'\')">'+(s.liked?'♥':'♡')+'</button></div><div class="cardbody"><h3>'+esc(g.title)+'</h3><p class="carddesc">'+esc(g.desc)+'</p><div class="meta"><span>▶ '+(s.plays||0)+' parties</span><span>♥ '+(s.likes||0)+'</span></div><div class="cardfoot"><button class="play" onclick="launch(\''+g.id+'\')">▶ Jouer</button><span class="mini">Gratuit</span></div></div></article>'}
 async function like(id){try{state=await api('/api/like',{game:id});draw();if(page==='rank')renderRank();if(page==='library')renderLibrary()}catch(e){}}
 let rankGame='snake',rankRequest=0;
 async function renderRank(){

@@ -195,8 +195,9 @@ async function handle(req,res){
   }else if(p==='/api/world'){
    if(!s.uid)fail('Connecte-toi pour sauvegarder ton monde.');
    let w=d.world;
-   if(!w||!Array.isArray(w.cells)||w.cells.length!==144||!w.cells.every(a=>Array.isArray(a)&&a.length<=4&&a.every(v=>Number.isInteger(v)&&v>=1&&v<=5))
-    ||!Number.isInteger(w.x)||w.x<0||w.x>=12||!Number.isInteger(w.z)||w.z<0||w.z>=12)fail('Monde invalide.');
+   let size=w?.cells?.length===144?12:24;
+   if(!w||!Array.isArray(w.cells)||![144,576].includes(w.cells.length)||!w.cells.every(a=>Array.isArray(a)&&a.length<=4&&a.every(v=>Number.isInteger(v)&&v>=1&&v<=5))
+    ||!Number.isInteger(w.x)||w.x<0||w.x>=size||!Number.isInteger(w.z)||w.z<0||w.z>=size)fail('Monde invalide.');
    run('INSERT OR REPLACE INTO worlds VALUES(?,?,?)',s.uid,JSON.stringify({cells:w.cells,x:w.x,z:w.z}),now());
   }else if(p==='/api/developer/draft'){
    if(!isAdmin(s))fail('Accès administrateur requis.');
