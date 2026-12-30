@@ -24,6 +24,9 @@ CREATE TABLE IF NOT EXISTS scores(user_id INTEGER,game TEXT,score INTEGER,PRIMAR
 CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY,user_id INTEGER,text TEXT,created INTEGER);
 CREATE TABLE IF NOT EXISTS moderation(user_id INTEGER PRIMARY KEY,strikes INTEGER DEFAULT 0,banned_until INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS admins(token TEXT PRIMARY KEY,expires INTEGER);
+CREATE TABLE IF NOT EXISTS proprio_rooms(token TEXT PRIMARY KEY,expires INTEGER);
+CREATE TABLE IF NOT EXISTS proprio_challenges(session TEXT PRIMARY KEY,expires INTEGER);
+CREATE TABLE IF NOT EXISTS proprio_attempts(address TEXT PRIMARY KEY,count INTEGER,until INTEGER);
 CREATE TABLE IF NOT EXISTS attempts(address TEXT PRIMARY KEY,count INTEGER,until INTEGER);
 CREATE TABLE IF NOT EXISTS announcements(id INTEGER PRIMARY KEY,text TEXT,created INTEGER);
 CREATE TABLE IF NOT EXISTS admin_identity(id INTEGER PRIMARY KEY CHECK(id=1),user_id INTEGER);
@@ -152,6 +155,7 @@ function state(s){
   likes:get('SELECT count(*) n FROM likes WHERE game=?',id).n,
   liked:!!get('SELECT 1 FROM likes WHERE actor=? AND game=?',a,id)};
  return {user:s.uid?get('SELECT name FROM users WHERE id=?',s.uid)?.name:null,
+  proprio:!!(s.proprioToken&&get('SELECT 1 FROM proprio_rooms WHERE token=? AND (expires=0 OR expires>?)',s.proprioToken,now())),
   games:games.map(g=>({id:g.id,title:g.title,entry:g.entry,mine:g.owner===s.uid})),stats,
   scores:Object.fromEntries(s.uid?all('SELECT game,score FROM scores WHERE user_id=?',s.uid).filter(r=>builtins.includes(r.game)||games.some(g=>g.id===r.game)).map(r=>[r.game,r.score]):[]),
   admin:isAdmin(s),family:familyInfo(s),unread:s.uid?get('SELECT count(*) n FROM direct_messages WHERE recipient=? AND read_at=0',s.uid).n:0,announcements:all('SELECT * FROM announcements ORDER BY id DESC LIMIT 5')};
@@ -183,6 +187,8 @@ async function handle(req,res){
  async function reply(code,obj){if(dirty){try{await save(data)}catch(e){fatal=true;res.writeHead(503,{'Content-Type':'application/json'});res.end(JSON.stringify({error:'Sauvegarde indisponible. Réessaie plus tard.'}),()=>process.exit(1));return}}let b=Buffer.from(JSON.stringify(obj)),cookies=[],secure=process.env.SECURE_COOKIES==='true'?'; Secure':'';
   if(s?.cookie)cookies.push('mg='+s.cookie+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000'+secure);
   if(s?.childCookie)cookies.push('mg_child='+s.childCookie+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000'+secure);
+  if(s?.proprioCookie)cookies.push('mg_proprio='+s.proprioCookie+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=315360000'+secure);
+  if(s?.clearProprioCookie)cookies.push('mg_proprio=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'+secure);
   res.writeHead(code,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...(cookies.length?{'Set-Cookie':cookies}:{})});res.end(b)}
  try{
   let url=new URL(req.url,'http://localhost'),p=decodeURIComponent(url.pathname);
@@ -210,6 +216,7 @@ async function handle(req,res){
    res.writeHead(r.status,headers);let stream=Readable.fromWeb(r.body);stream.on('error',()=>res.destroy());res.on('close',()=>stream.destroy());stream.pipe(res);return;
   }
   s=session(req);s.deviceUid=deviceChild(req);
+  s.proprioToken=(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('mg_proprio='))?.slice(11)||null;
   if(req.method==='GET'&&p==='/api/state')return reply(200,state(s));
   if(req.method==='GET'&&p==='/api/rankings'){
    let game=url.searchParams.get('game');
@@ -267,6 +274,31 @@ async function handle(req,res){
    verifyAdminCode(req,d.code);
    let uid=adminAccount();run('DELETE FROM admins WHERE token=?',s.t);setSession(s,uid);
    run('INSERT OR REPLACE INTO admins VALUES(?,?)',s.t,now()+3600);
+  }else if(p==='/api/proprio/access'){
+   let addr=req.socket.remoteAddress,attempt=get('SELECT * FROM proprio_attempts WHERE address=?',addr);
+   if(attempt?.until>now()&&attempt.count>=5)fail('Trop de tentatives. Réessaie dans 10 minutes.');
+   if(d.step==='code'){
+    let expected=String(process.env.MAMAGAME_PROPRIO_CODE||'');
+    if(!expected)fail('Configure le code Proprio dans les variables d’environnement.');
+    if(hash(String(d.code||''))!==hash(expected)){
+     run('INSERT OR REPLACE INTO proprio_attempts VALUES(?,?,?)',addr,attempt?.until>now()?attempt.count+1:1,now()+600);fail('Code Proprio incorrect.');
+    }
+    run('INSERT OR REPLACE INTO proprio_challenges VALUES(?,?)',s.t,now()+300);
+    return await reply(200,{challenge:true});
+   }
+   if(d.step!=='birth'||!get('SELECT 1 FROM proprio_challenges WHERE session=? AND expires>?',s.t,now()))fail('Recommence la connexion Proprio.');
+   let expectedBirth=String(process.env.MAMAGAME_PROPRIO_BIRTH_DATE||'');
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(expectedBirth))fail('Configure la date de naissance Proprio dans les variables d’environnement.');
+   if(String(d.birth||'')!==expectedBirth){
+    run('INSERT OR REPLACE INTO proprio_attempts VALUES(?,?,?)',addr,attempt?.until>now()?attempt.count+1:1,now()+600);fail('Date de naissance incorrecte.');
+   }
+   run('DELETE FROM proprio_challenges WHERE session=?',s.t);
+   run('DELETE FROM proprio_attempts WHERE address=?',addr);
+   s.proprioToken=token();s.proprioCookie=s.proprioToken;
+   run('INSERT INTO proprio_rooms VALUES(?,0)',s.proprioToken);
+  }else if(p==='/api/proprio/lock'){
+   if(s.proprioToken)run('DELETE FROM proprio_rooms WHERE token=?',s.proprioToken);
+   s.proprioToken=null;s.clearProprioCookie=true;
   }else if(p==='/api/register'||p==='/api/login'){
    let name=String(d.name||'').trim(),pw=String(d.password||'');
    if(!/^[\p{L}\p{N}_-]{3,24}$/u.test(name)||pw.length<8||pw.length>128)fail('Pseudo de 3 à 24 caractères, mot de passe de 8 caractères minimum.');

@@ -22,6 +22,10 @@ body{background:radial-gradient(ellipse at 10% 12%,#eee5ff 0,transparent 35%),#f
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 </style>
 <style>
+.proprio-hero{position:relative;overflow:hidden;border-radius:24px;padding:38px;background:linear-gradient(135deg,#17143b,#5332a4 62%,#9d55c8);color:white;box-shadow:0 14px 34px #38235e33}.proprio-hero h2{font-size:44px;margin:8px 0 10px}.proprio-hero p{max-width:620px;color:#eee5ff;line-height:1.6}.proprio-lock{max-width:420px;margin-top:18px;display:grid;gap:10px}.proprio-lock input{border:1px solid #ffffff55;background:#ffffff12;color:#fff;border-radius:12px;padding:13px}.proprio-lock input::placeholder{color:#d7cbed}.proprio-lock input:focus{outline:3px solid #ffca70}.proprio-lock button{background:#ffb84a;color:#30204b;border-radius:12px;padding:12px;font-weight:850}.proprio-grid{margin-top:22px}.proprio-badge{display:inline-flex;padding:6px 10px;border:1px solid #ffffff55;border-radius:30px;font-size:12px;font-weight:850;letter-spacing:.12em;text-transform:uppercase}.proprio-welcome{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:16px}.proprio-welcome h2{margin:0}.proprio-welcome .secondary{background:#eee8ff;color:#5630ba}
+@media(max-width:540px){.proprio-hero{padding:24px}.proprio-hero h2{font-size:34px}.proprio-welcome{align-items:flex-start;flex-direction:column}}
+</style>
+<style>
 body{background:radial-gradient(ellipse at 92% 10%,#ece2ff 0,transparent 30%),#f7f5fd}
 header{background:#282043;border-color:#463668;box-shadow:0 3px 14px #23143e25}
 .brand{color:#fff}.brand b{color:#c6a9ff}nav button{color:#e0d7f0}nav button.active,nav button:hover{background:#49346d;color:#fff}
@@ -83,6 +87,7 @@ header{background:#282043;border-color:#463668;box-shadow:0 3px 14px #23143e25}
 <section id="developer" class="view hidden"></section>
 <section id="assistantAI" class="view hidden"></section>
 <section id="streamer" class="view hidden"></section>
+<section id="proprio" class="view hidden"></section>
 </main>
 <footer>MamaGame · Arcade gratuite · Jouer ensemble, avec respect.</footer>
 <dialog id="gameDialog"><div class="modalhead"><h2 id="gameTitle"></h2><button class="close" onclick="closeGame()" aria-label="Fermer">×</button></div><div class="modalbody"><div id="gameArea" class="gamearea"></div><div class="gamebar"><strong id="score">Score 0</strong><div class="row"><button id="recordGame" class="record-button" onclick="toggleGameRecording()">● Enregistrer</button><button class="secondary" onclick="restartGame()">↻ Recommencer</button></div></div><p class="muted" id="playTime" aria-live="off"></p><p class="muted" id="instructions"></p><div id="touchStick" class="touch-stick" aria-label="Joystick"><span id="stickKnob"></span></div><div id="pad" class="pad"></div></div></dialog>
@@ -124,15 +129,42 @@ function art(g){
  let id='g'+g.id;
  return '<svg viewBox="0 0 300 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="'+id+'" x2="1" y2="1"><stop stop-color="'+g.colors[0]+'"/><stop offset="1" stop-color="'+g.colors[1]+'"/></linearGradient><pattern id="p'+id+'" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.5" fill="#fff" opacity=".23"/></pattern></defs><rect width="300" height="180" fill="url(#'+id+')"/><path d="M0 148L300 26v43L0 180z" fill="#fff" opacity=".07"/><rect width="300" height="180" fill="url(#p'+id+')"/><g fill="#fff" opacity=".65"><path d="M51 83l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path d="M247 60l3 6 6 3-6 3-3 6-3-6-6-3 6-3z"/></g>'+(shapes[g.id]||'<text x="150" y="120" font-size="55" text-anchor="middle" fill="white">✦</text>')+'</svg>'
 }
-function draw(){ $('account').textContent=state.user?'◉ '+state.user:'Mon compte';$('gameCount').textContent=allGames().length+' jeux';$('nav').innerHTML=[['home','Découvrir'],['rank','Classements'],['library','Mes jeux'],['chat','Discussion'],['messages','Messages'+(state.unread?' ('+state.unread+')':'')],['streamer','Streamer'],['admin','Admin'],...(state.admin?[['developer','Développeur']]:[])].map(([id,t])=>'<button class="'+(page===id?'active':'')+'" onclick="go(\''+id+'\')">'+t+'</button>').join('');
+function draw(){ $('account').textContent=state.user?'◉ '+state.user:'Mon compte';$('gameCount').textContent=allGames().length+' jeux';$('nav').innerHTML=[['home','Découvrir'],['proprio','Proprio'],['rank','Classements'],['library','Mes jeux'],['chat','Discussion'],['messages','Messages'+(state.unread?' ('+state.unread+')':'')],['streamer','Streamer'],['admin','Admin'],...(state.admin?[['developer','Développeur']]:[])].map(([id,t])=>'<button class="'+(page===id?'active':'')+'" onclick="go(\''+id+'\')">'+t+'</button>').join('');
  $('announcements').innerHTML=state.announcements.slice(0,2).map(a=>'<div class="notice"><b>📣 Annonce MamaGame</b><br>'+esc(a.text)+'</div>').join('');
  renderCards();
 }
-function go(p){page=p;clearInterval(chatTimer);document.querySelectorAll('.view').forEach(e=>e.classList.add('hidden'));$(p==='account'?'accountView':p).classList.remove('hidden');draw();window.scrollTo(0,0);if(p==='messages')renderMessages();if(p==='rank')renderRank();if(p==='library')renderLibrary();if(p==='account')renderAccount();if(p==='chat'){renderChat();chatTimer=setInterval(loadChat,4000)}if(p==='admin')renderAdmin();if(p==='developer')renderDeveloper();if(p==='assistantAI')renderAssistantAI();if(p==='streamer')renderStreamer()}
+function go(p){page=p;clearInterval(chatTimer);document.querySelectorAll('.view').forEach(e=>e.classList.add('hidden'));$(p==='account'?'accountView':p).classList.remove('hidden');draw();window.scrollTo(0,0);if(p==='messages')renderMessages();if(p==='rank')renderRank();if(p==='library')renderLibrary();if(p==='account')renderAccount();if(p==='chat'){renderChat();chatTimer=setInterval(loadChat,4000)}if(p==='admin')renderAdmin();if(p==='developer')renderDeveloper();if(p==='assistantAI')renderAssistantAI();if(p==='streamer')renderStreamer();if(p==='proprio')renderProprio()}
 let visibleGames=24,catalogKey='';
 function renderCards(){let cats=['Tous','Arcade','Réflexion','Rapidité','Sport','Course','Simulation','Cartes','Favoris',...(state.games.length?['Communauté']:[])];$('chips').innerHTML=cats.map(c=>'<button class="chip '+(filter===c?'active':'')+'" onclick="setFilter(\''+c+'\')">'+c+'</button>').join('');let q=($('search').value||'').toLowerCase(),key=filter+'|'+q;if(key!==catalogKey){catalogKey=key;visibleGames=24}let list=allGames().filter(g=>(filter==='Tous'||filter===g.cat||filter==='Favoris'&&state.stats[g.id]?.liked)&&g.title.toLowerCase().includes(q));$('cards').innerHTML=list.slice(0,visibleGames).map(card).join('')||'<p class="muted">Aucun jeu trouvé.</p>';$('moreGames').innerHTML=list.length>visibleGames?'<button class="secondary" onclick="visibleGames+=24;renderCards()">Afficher plus de jeux ('+visibleGames+'/'+list.length+')</button>':''}
 function setFilter(c){filter=c;renderCards()}
 function card(g){let s=state.stats[g.id]||{};return '<article class="card"><div class="art" onclick="launch(\''+g.id+'\')">'+art(g)+'<span class="tag">'+g.cat+'</span><button class="heart '+(s.liked?'liked':'')+'" aria-label="Aimer '+esc(g.title)+'" onclick="event.stopPropagation();like(\''+g.id+'\')">'+(s.liked?'♥':'♡')+'</button></div><div class="cardbody"><h3>'+esc(g.title)+'</h3><p class="carddesc">'+esc(g.desc)+'</p><div class="meta"><span>▶ '+(s.plays||0)+' parties</span><span>♥ '+(s.likes||0)+'</span></div><div class="cardfoot"><button class="play" onclick="launch(\''+g.id+'\')">▶ Jouer</button><span class="mini">Gratuit</span></div></div></article>'}
+function renderProprio(){
+ let root=$('proprio');
+ if(!state.proprio){
+  root.innerHTML='<div class="proprio-hero"><span class="proprio-badge">Espace privé</span><h2>Proprio</h2><p>Une salle réservée aux personnes qui connaissent le code d’accès. L’accès reste ouvert sur cet appareil jusqu’à sa fermeture.</p><form class="proprio-lock" id="proprioLock"><input name="code" type="password" required autocomplete="off" placeholder="Code d’accès Proprio"><button type="submit">Continuer</button></form></div>';
+  $('proprioLock').onsubmit=async e=>{
+   e.preventDefault();
+   try{
+    await api('/api/proprio/access',{step:'code',code:e.target.elements.code.value});
+    root.querySelector('.proprio-lock').innerHTML='<label class="field" style="color:#eee5ff">Date de naissance<input name="birth" type="date" required></label><button type="submit">Vérifier et entrer</button>';
+    root.querySelector('.proprio-lock').onsubmit=async event=>{
+     event.preventDefault();
+     try{
+      state=await api('/api/proprio/access',{step:'birth',birth:event.target.elements.birth.value});
+      renderProprio();
+      toast('Espace Proprio ouvert sur cet appareil.');
+     }catch(err){}
+    };
+   }catch(err){}
+  };
+  return;
+ }
+ root.innerHTML='<div class="proprio-welcome"><div><span class="proprio-badge">Accès autorisé</span><h2>Espace Proprio</h2><p class="sub">Tous les jeux de MamaGame sont disponibles ici.</p></div><div class="row"><button class="secondary" id="lockProprio">Fermer l’accès sur cet appareil</button><button class="secondary" onclick="go(\'home\')">Retour à l’accueil</button></div></div><div class="grid proprio-grid">'+allGames().map(card).join('')+'</div>';
+ $('lockProprio').onclick=async()=>{
+  try{state=await api('/api/proprio/lock');renderProprio();toast('Accès Proprio fermé sur cet appareil.')}
+  catch(err){}
+ };
+}
 async function like(id){try{state=await api('/api/like',{game:id});draw();if(page==='rank')renderRank();if(page==='library')renderLibrary()}catch(e){}}
 let rankGame='snake',rankRequest=0;
 async function renderRank(){

@@ -17,6 +17,11 @@ Render peut mettre le site en veille. Le premier accès peut être lent.
    Ajoute SUPABASE_URL avec l’URL du projet, et
    SUPABASE_SERVICE_ROLE_KEY avec la clé service_role.
    Ajoute MAMAGAME_ADMIN_CODE avec un nouveau code secret long.
+   Pour l’espace Proprio, ajoute MAMAGAME_PROPRIO_CODE et
+   MAMAGAME_PROPRIO_BIRTH_DATE dans Environment. Saisis la date privée au
+   format AAAA-MM-JJ directement dans Render, jamais dans GitHub ou le chat.
+   L’accès Proprio reste actif sur l’appareil jusqu’à fermeture manuelle ou
+   suppression des cookies du navigateur.
 7. Déploie. Render fournit une adresse publique HTTPS.
 
 Le dossier contient les fichiers à placer à la racine du dépôt. Remplace
