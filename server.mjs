@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS attempts(address TEXT PRIMARY KEY,count INTEGER,until
 CREATE TABLE IF NOT EXISTS announcements(id INTEGER PRIMARY KEY,text TEXT,created INTEGER);
 CREATE TABLE IF NOT EXISTS admin_identity(id INTEGER PRIMARY KEY CHECK(id=1),user_id INTEGER);
 CREATE TABLE IF NOT EXISTS developer_draft(id INTEGER PRIMARY KEY CHECK(id=1),title TEXT,details TEXT,updated INTEGER);
+CREATE TABLE IF NOT EXISTS worlds(user_id INTEGER PRIMARY KEY,data TEXT,updated INTEGER);
 `);
 const builtins=['snake','bricks','memory','click','ttt','reaction','pong',...extraCatalog.map(g=>g.id)];
 const get=(sql,...v)=>db.prepare(sql).get(...v),all=(sql,...v)=>db.prepare(sql).all(...v),run=(sql,...v)=>db.prepare(sql).run(...v);
@@ -107,7 +108,7 @@ async function handle(req,res){
   if(req.method==='GET'&&!p.startsWith('/api/')){
    let f;
    if(p==='/')f=path.join(root,'index.html');
-   else if(['/app.js','/games.js','/catalog.js','/extra.js','/missions.js','/combat.js'].includes(p))f=path.join(root,p.slice(1));
+   else if(['/app.js','/games.js','/catalog.js','/extra.js','/worlds.js'].includes(p))f=path.join(root,p.slice(1));
    else if(p.startsWith('/uploads/')){
     let base=path.join(data,'uploads');f=path.resolve(data,'.'+p);
     if(!f.startsWith(base+path.sep))return reply(403,{error:'Accès refusé.'});
@@ -134,6 +135,10 @@ async function handle(req,res){
    return reply(200,{draft:get('SELECT title,details,updated FROM developer_draft WHERE id=1')||null,
     counts:{games:builtins.length+get('SELECT count(*) n FROM games').n,users:get('SELECT count(*) n FROM users').n,
      plays:get('SELECT count(*) n FROM plays').n},catalog:builtins});
+  }
+  if(req.method==='GET'&&p==='/api/world'){
+   if(!s.uid)return reply(401,{error:'Connecte-toi pour sauvegarder ton monde.'});
+   let row=get('SELECT data FROM worlds WHERE user_id=?',s.uid);return reply(200,{world:row?JSON.parse(row.data):null});
   }
   if(req.method!=='POST')return reply(404,{error:'Introuvable.'});
   if(req.headers.origin&&new URL(req.headers.origin).host!==req.headers.host)return reply(403,{error:'Origine refusée.'});
@@ -187,6 +192,12 @@ async function handle(req,res){
    let last=get('SELECT created FROM messages WHERE user_id=? ORDER BY id DESC LIMIT 1',s.uid);
    if(last&&now()-last.created<2)fail('Attends un instant avant le prochain message.');
    run('INSERT INTO messages(user_id,text,created) VALUES(?,?,?)',s.uid,msg,now());
+  }else if(p==='/api/world'){
+   if(!s.uid)fail('Connecte-toi pour sauvegarder ton monde.');
+   let w=d.world;
+   if(!w||!Array.isArray(w.cells)||w.cells.length!==144||!w.cells.every(a=>Array.isArray(a)&&a.length<=4&&a.every(v=>Number.isInteger(v)&&v>=1&&v<=5))
+    ||!Number.isInteger(w.x)||w.x<0||w.x>=12||!Number.isInteger(w.z)||w.z<0||w.z>=12)fail('Monde invalide.');
+   run('INSERT OR REPLACE INTO worlds VALUES(?,?,?)',s.uid,JSON.stringify({cells:w.cells,x:w.x,z:w.z}),now());
   }else if(p==='/api/developer/draft'){
    if(!isAdmin(s))fail('Accès administrateur requis.');
    let title=String(d.title||'').trim(),details=String(d.details||'').trim();

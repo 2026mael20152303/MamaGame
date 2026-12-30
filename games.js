@@ -1,6 +1,6 @@
 let current=null, engine=null, raf=0, pendingSave=0;
 const isArcade=id=>typeof id==='string'&&(id.startsWith('x_')||id.startsWith('w_'));
-const arcadeFor=id=>id.startsWith('w_')?MissionArcade:ExtraArcade;
+const arcadeFor=id=>id.startsWith('w_')?WorldArcade:ExtraArcade;
 const W=600,H=360;
 function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function rand(n){return Math.floor(Math.random()*n)}
@@ -13,6 +13,17 @@ function saveScore(){
  if(current&&engine&&engine.score>0&&state.user&&engine.saved!==engine.score){let e=engine,n=e.score;e.saved=n;api('/api/score',{game:current,score:n}).then(s=>{state.scores=s.scores}).catch(()=>{e.saved=0})}
 }
 function closeGame(){saveScore();cancelAnimationFrame(raf);engine=null;current=null;$('gameDialog').close();$('gameArea').innerHTML=''}
+function worldKey(){return 'mamagame-world-'+(state.user||'guest')}
+function loadWorld(e){
+ try{let w=JSON.parse(localStorage.getItem(worldKey()));if(w)WorldArcade.load(e,w)}catch(err){}
+ if(state.user)fetch('/api/world').then(r=>r.ok?r.json():null).then(j=>{if(j?.world&&!e.modified)WorldArcade.load(e,j.world)}).catch(()=>{});
+}
+function saveWorld(e){
+ if(!e.dirty)return;e.dirty=false;
+ let w=JSON.parse(JSON.stringify(e.world)),key=worldKey(),logged=!!state.user;
+ try{localStorage.setItem(key,JSON.stringify(w))}catch(err){}
+ if(logged){clearTimeout(pendingSave);pendingSave=setTimeout(()=>api('/api/world',{world:w}).catch(()=>{}),500)}
+}
 $('gameDialog').addEventListener('cancel',e=>{e.preventDefault();closeGame()});
 function restartGame(){saveScore();startEngine()}
 function startEngine(){
@@ -30,7 +41,7 @@ function startEngine(){
  if(isArcade(current)){
   e=engine=Object.assign(arcadeFor(current).start(current),{ctx,canvas});
   $('instructions').textContent=getGame(current).help;
-  if(current.startsWith('w_route_')||current.startsWith('w_rescue_')||current.startsWith('w_tactics_')||current.startsWith('w_dodge_'))addPad([['↑','up'],['←','left'],['↓','down'],['→','right']]);
+  if(current==='w_sandbox_0'){loadWorld(e);addPad([['↑','up'],['←','left'],['↓','down'],['→','right']])}
   else if(current.startsWith('w_convoy_')||current.startsWith('w_shield_'))addPad([['←','left'],['→','right']]);
   else if(['x_rugby','x_laby','x_2048','x_etoiles'].includes(current))addPad([['↑','up'],['←','left'],['↓','down'],['→','right'],...(current==='x_rugby'?[['Sprint','space']]:[])]);
   else if(['x_course','x_nuages','x_orbite'].includes(current))addPad([['←','left'],['→','right']]);
@@ -108,7 +119,10 @@ function circle(c,x,y,r,color){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,Mat
 function label(c,s,x,y,size=20,color='#fff'){c.fillStyle=color;c.font='700 '+size+'px Segoe UI, sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(s,x,y)}
 function loop(now){
  let e=engine;if(!e)return;let dt=e.last?Math.min(.04,(now-e.last)/1000):0;e.last=now;
- if(isArcade(e.id)){arcadeFor(e.id).update(e,dt);arcadeFor(e.id).draw(e,e.ctx);$('score').textContent='Score '+e.score;if(e.ended&&!e.endSaved){e.endSaved=true;saveScore()}raf=requestAnimationFrame(loop);return}
+ if(isArcade(e.id)){arcadeFor(e.id).update(e,dt);if(e.id==='w_sandbox_0'){
+   saveWorld(e);let view=e.modified+'|'+e.world.selected+'|'+e.world.mode;if(e.view!==view){arcadeFor(e.id).draw(e,e.ctx);e.view=view}
+  }else arcadeFor(e.id).draw(e,e.ctx);
+  $('score').textContent=e.id==='w_sandbox_0'?'Monde créatif':'Score '+e.score;if(e.ended&&!e.endSaved){e.endSaved=true;saveScore()}raf=requestAnimationFrame(loop);return}
  e.elapsed+=dt;
  let c=e.ctx;rect(c,0,0,W,H,'#21183a');
  for(let x=0;x<W;x+=20)for(let y=0;y<H;y+=20)rect(c,x,y,1,1,'#59477a');
