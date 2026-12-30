@@ -1,11 +1,15 @@
 import http from 'node:http';
+import {mkdtempSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {restore,save} from './free-storage.mjs';
 import {DatabaseSync} from 'node:sqlite';
 import {randomBytes,pbkdf2Sync,timingSafeEqual,createHash} from 'node:crypto';
 import {readFileSync,writeFileSync,mkdirSync,existsSync,statSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {inflateRawSync} from 'node:zlib';
-const root=path.dirname(fileURLToPath(import.meta.url)),data=process.env.MAMAGAME_DATA_DIR||path.join(root,'data');
+const root=path.dirname(fileURLToPath(import.meta.url)),data=mkdtempSync(path.join(tmpdir(),'mamagame-free-'));
+await restore(data);
 mkdirSync(data,{recursive:true});
 const db=new DatabaseSync(path.join(data,'mamagame.sqlite'));
 db.exec(`
@@ -90,9 +94,12 @@ function unzip(buf){
  }return out;
 }
 const types={'.html':'text/html; charset=utf-8','.htm':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.gif':'image/gif','.svg':'image/svg+xml','.webp':'image/webp','.mp3':'audio/mpeg','.wav':'audio/wav','.ogg':'audio/ogg','.wasm':'application/wasm','.woff2':'font/woff2'};
-const server=http.createServer(async(req,res)=>{
- let s;
- function reply(code,obj){let b=Buffer.from(JSON.stringify(obj));res.writeHead(code,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...(s?.cookie?{'Set-Cookie':'mg='+s.cookie+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000'+(process.env.SECURE_COOKIES==='true'?'; Secure':'')}:{})});res.end(b)}
+let queue=Promise.resolve(),fatal=false;
+const server=http.createServer((req,res)=>{queue=queue.then(()=>handle(req,res)).catch(()=>{if(!res.headersSent)res.writeHead(503);res.end()})});
+async function handle(req,res){
+ if(fatal){res.writeHead(503);res.end();return}
+ let s,dirty=false;
+ async function reply(code,obj){if(dirty){try{await save(data)}catch(e){fatal=true;res.writeHead(503,{'Content-Type':'application/json'});res.end(JSON.stringify({error:'Sauvegarde indisponible. Réessaie plus tard.'}),()=>process.exit(1));return}}let b=Buffer.from(JSON.stringify(obj));res.writeHead(code,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...(s?.cookie?{'Set-Cookie':'mg='+s.cookie+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000'+(process.env.SECURE_COOKIES==='true'?'; Secure':'')}:{})});res.end(b)}
  try{
   let url=new URL(req.url,'http://localhost'),p=decodeURIComponent(url.pathname);
   if(req.method==='GET'&&!p.startsWith('/api/')){
@@ -116,7 +123,7 @@ const server=http.createServer(async(req,res)=>{
   if(req.method!=='POST')return reply(404,{error:'Introuvable.'});
   if(req.headers.origin&&new URL(req.headers.origin).host!==req.headers.host)return reply(403,{error:'Origine refusée.'});
   let chunks=[],size=0;for await(let chunk of req){size+=chunk.length;if(size>32*1024*1024)fail('Maximum 32 Mo.');chunks.push(chunk)}
-  let raw=Buffer.concat(chunks),d=p==='/api/import'?{}:JSON.parse(raw.toString()||'{}');
+  let raw=Buffer.concat(chunks),d=p==='/api/import'?{}:JSON.parse(raw.toString()||'{}');dirty=true;
   if(p==='/api/admin/access'){
    verifyAdminCode(req,d.code);
    let uid=adminAccount();run('DELETE FROM admins WHERE token=?',s.t);setSession(s,uid);
@@ -189,8 +196,9 @@ const server=http.createServer(async(req,res)=>{
     if(!draft)fail('Aucun texte reçu.');return reply(200,{draft});
    }else fail('Action inconnue.');
   }else fail('Action inconnue.');
-  reply(200,state(s));
- }catch(e){if(!res.headersSent)reply(400,{error:e.message||'Erreur.'});else res.end()}
-});
+  await reply(200,state(s));
+ }catch(e){if(!res.headersSent)await reply(400,{error:e.message||'Erreur.'});else res.end()}
+}
 const port=Number(process.env.PORT||8765);
+await save(data);
 server.listen(port,process.env.HOST||'127.0.0.1',()=>console.log('MamaGame : port '+port));

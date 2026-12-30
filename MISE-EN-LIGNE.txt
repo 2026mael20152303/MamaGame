@@ -1,18 +1,32 @@
-MAMAGAME — Publication sur Render
+MAMAGAME GRATUIT — prototype pour petit groupe
 
-1. Crée un dépôt Git privé et ajoute les fichiers de ce dossier.
-2. Sur https://render.com/ crée un Blueprint depuis ce dépôt.
-3. Le fichier render.yaml configure un service Node et un disque persistant.
-   Le service et le disque sont payants. Vérifie le prix avant de confirmer.
-4. Renseigne MAMAGAME_ADMIN_CODE avec un nouveau code long et unique.
-   Tu peux conserver le code initial, mais il est déjà connu et déconseillé.
-5. Lance le déploiement. Render fournira une adresse HTTPS en *.onrender.com.
-6. Connecte-toi via Mon compte > Connexion administrateur.
+Aucun abonnement payant n’est nécessaire avec les offres gratuites et dans
+leurs limites. Ne sélectionne pas d’offre payante et n’ajoute pas de carte.
+Render peut mettre le site en veille. Le premier accès peut être lent.
 
-Pour l’aide ChatGPT, ajoute OPENAI_API_KEY dans les variables secrètes du service.
-Les appels à l’API OpenAI sont facturés séparément selon ton usage.
+1. Crée un projet sur https://supabase.com/ avec le plan Free.
+2. Dans Storage, crée un bucket privé nommé mamagame-private.
+3. Récupère l’URL du projet et la clé service_role du projet dans les réglages
+   API. Garde cette clé secrète. Ne la mets jamais dans GitHub ou dans le chat.
+4. Sur Render, crée un Web Service depuis le dépôt GitHub MamaGame.
+   Choisis le plan Free à 0 $ et n’ajoute aucun disque.
+5. Node, Build Command : node --check server.mjs
+   Start Command : node server.mjs
+6. Dans Environment, ajoute HOST=0.0.0.0, NODE_VERSION=24 et
+   SECURE_COOKIES=true.
+   Ajoute SUPABASE_URL avec l’URL du projet, et
+   SUPABASE_SERVICE_ROLE_KEY avec la clé service_role.
+   Ajoute MAMAGAME_ADMIN_CODE avec un nouveau code secret long.
+7. Déploie. Render fournit une adresse publique HTTPS.
 
-Les données de la version locale ne sont pas transférées automatiquement.
-Avant d’accueillir du public, fais vérifier la sécurité, les règles de
-modération, les sauvegardes et les obligations de confidentialité.
-Le référencement dans les moteurs de recherche peut prendre du temps.
+Le dossier contient les fichiers à placer à la racine du dépôt. Remplace
+server.mjs et ajoute free-storage.mjs. Le render.yaml fourni utilise Free.
+Ne publie aucune clé, aucun mot de passe ni sauvegarde de données sur GitHub.
+
+Limites : chaque modification enregistre une sauvegarde privée compressée
+dans Supabase. Taille maximale de sauvegarde 40 Mo. Cette version est prévue
+pour un petit projet, une seule instance et peu de trafic. Les quotas de
+Render et Supabase s’appliquent. Un projet Supabase gratuit peut être mis en
+pause après inactivité. Fais des sauvegardes régulières du bucket.
+L’aide ChatGPT est facultative et ses appels API peuvent coûter de l’argent.
+Ne configure pas de clé OpenAI si tu veux rester à 0 $.
