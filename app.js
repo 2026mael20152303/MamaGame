@@ -40,10 +40,17 @@ async function loadChat(){
  }catch(e){}
 }
 async function renderAdmin(){
+ if(!state.admin){
+  $('admin').innerHTML='<h2>Espace administrateur</h2><p class="sub">Entre le code administrateur pour accéder à la gestion de MamaGame.</p><div class="panel"><form class="form" id="adminUnlock"><label class="field">Code administrateur<input name="code" type="password" required autocomplete="current-password"></label><button class="primary">Déverrouiller</button></form></div>';
+  $('adminUnlock').onsubmit=async e=>{e.preventDefault();try{state=await api('/api/admin/access',Object.fromEntries(new FormData(e.target)));go('admin');toast('Espace admin déverrouillé.')}catch(err){}};
+  return;
+ }
  const el=$('admin');el.innerHTML='<h2>Espace administrateur</h2><p class="sub">Annonces et modération.</p><div id="adminContent" class="panel">Chargement…</div>';
  try{
   let r=await fetch('/api/admin'),j=await r.json();if(!r.ok)throw Error(j.error);
-  $('adminContent').innerHTML='<h3>Préparer une mise à jour</h3><p class="muted">Ouvre ChatGPT pour préparer les changements de MamaGame. Tu pourras ensuite revenir publier ton annonce ici.</p><div class="row"><a class="play" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">Ouvrir ChatGPT ↗</a><button class="secondary" id="copyPrompt">Copier la demande</button></div><hr><form class="form" id="publishForm"><label class="field">Annonce à publier<textarea name="text" id="draft" rows="5" maxlength="1000" required></textarea></label><button class="primary">Publier l’annonce</button></form><hr><h3>Modération du salon</h3><div id="users"></div>';
+  $('adminContent').innerHTML='<div class="row"><button class="secondary" id="openDeveloper">Espace développeur</button><button class="plain" id="lockAdmin">Verrouiller</button></div><hr><h3>Préparer une mise à jour</h3><p class="muted">Ouvre ChatGPT pour préparer les changements de MamaGame. Tu pourras ensuite revenir publier ton annonce ici.</p><div class="row"><a class="play" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">Ouvrir ChatGPT ↗</a><button class="secondary" id="copyPrompt">Copier la demande</button></div><hr><form class="form" id="publishForm"><label class="field">Annonce à publier<textarea name="text" id="draft" rows="5" maxlength="1000" required></textarea></label><button class="primary">Publier l’annonce</button></form><hr><h3>Modération du salon</h3><div id="users"></div>';
+  $('openDeveloper').onclick=()=>go('developer');
+  $('lockAdmin').onclick=async()=>{try{state=await api('/api/logout');go('admin');toast('Espace admin verrouillé.')}catch(err){}};
   $('copyPrompt').onclick=async()=>{
    let prompt='Aide-moi à préparer une mise à jour de MamaGame, mon site de jeux gratuits : https://mamagame-communaute.onrender.com/ . Je souhaite modifier les jeux ou les fonctionnalités. Demande-moi les changements voulus et aide-moi à préparer une annonce après vérification.';
    try{await navigator.clipboard.writeText(prompt);toast('Demande copiée. Colle-la dans ChatGPT.')}catch(e){let t=document.createElement('textarea');t.value=prompt;$('adminContent').append(t);t.select();toast('Copie le texte sélectionné.')}
@@ -54,3 +61,18 @@ async function renderAdmin(){
  }catch(e){$('adminContent').textContent=e.message}
 }
 refresh();
+async function renderDeveloper(){
+ const root=$('developer');
+ root.innerHTML='<h2>Espace développeur</h2><p class="sub">Prépare les évolutions de MamaGame.</p><div class="panel" id="devContent">Chargement…</div>';
+ try{
+  let r=await fetch('/api/developer'),j=await r.json();if(!r.ok)throw Error(j.error);
+  $('devContent').innerHTML='<h3>État de MamaGame</h3><div class="row"><span class="mini">'+j.counts.games+' jeux</span><span class="mini">'+j.counts.users+' comptes</span><span class="mini">'+j.counts.plays+' parties</span></div><hr><h3>Préparer une modification</h3><p class="muted">Enregistre tes idées puis copie la demande dans ChatGPT.</p><form class="form" id="devDraft"><label class="field">Titre<input name="title" maxlength="100" required></label><label class="field">Modifications souhaitées<textarea name="details" maxlength="5000" rows="6"></textarea></label><button class="primary">Enregistrer le brouillon</button></form><div class="row" style="margin-top:12px"><button class="secondary" id="devCopy">Copier la demande</button><a class="play" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">Ouvrir ChatGPT ↗</a><a class="secondary" href="https://github.com/2026mael20152303/MamaGame" target="_blank" rel="noopener noreferrer">Ouvrir le projet ↗</a></div><hr><h3>Catalogue des jeux</h3><div id="devCatalog"></div>';
+  let form=$('devDraft');form.elements.title.value=j.draft?.title||'';form.elements.details.value=j.draft?.details||'';
+  form.onsubmit=async e=>{e.preventDefault();try{await api('/api/developer/draft',Object.fromEntries(new FormData(form)));toast('Brouillon enregistré.')}catch(err){}};
+  $('devCopy').onclick=async()=>{
+   let prompt='Aide-moi à préparer une mise à jour de MamaGame. Site : https://mamagame-communaute.onrender.com/\nTitre : '+form.elements.title.value+'\nModifications : '+form.elements.details.value;
+   try{await navigator.clipboard.writeText(prompt);toast('Demande copiée. Colle-la dans ChatGPT.')}catch(e){let t=document.createElement('textarea');t.value=prompt;$('devContent').append(t);t.select();toast('Copie le texte sélectionné.')}
+  };
+  $('devCatalog').innerHTML=allGames().map(g=>'<div class="rankrow"><strong>'+esc(g.title)+'</strong><span class="muted">'+esc(g.cat)+'</span></div>').join('');
+ }catch(e){$('devContent').textContent=e.message}
+}

@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS admins(token TEXT PRIMARY KEY,expires INTEGER);
 CREATE TABLE IF NOT EXISTS attempts(address TEXT PRIMARY KEY,count INTEGER,until INTEGER);
 CREATE TABLE IF NOT EXISTS announcements(id INTEGER PRIMARY KEY,text TEXT,created INTEGER);
 CREATE TABLE IF NOT EXISTS admin_identity(id INTEGER PRIMARY KEY CHECK(id=1),user_id INTEGER);
+CREATE TABLE IF NOT EXISTS developer_draft(id INTEGER PRIMARY KEY CHECK(id=1),title TEXT,details TEXT,updated INTEGER);
 `);
 const builtins=['snake','bricks','memory','click','ttt','reaction','pong',...extraCatalog.map(g=>g.id)];
 const get=(sql,...v)=>db.prepare(sql).get(...v),all=(sql,...v)=>db.prepare(sql).all(...v),run=(sql,...v)=>db.prepare(sql).run(...v);
@@ -128,6 +129,12 @@ async function handle(req,res){
    if(!isAdmin(s))return reply(403,{error:'Accès administrateur requis.'});
    return reply(200,{users:all('SELECT u.name,coalesce(m.banned_until,0) banned_until FROM users u LEFT JOIN moderation m ON u.id=m.user_id ORDER BY u.name')});
   }
+  if(req.method==='GET'&&p==='/api/developer'){
+   if(!isAdmin(s))return reply(403,{error:'Accès administrateur requis.'});
+   return reply(200,{draft:get('SELECT title,details,updated FROM developer_draft WHERE id=1')||null,
+    counts:{games:builtins.length+get('SELECT count(*) n FROM games').n,users:get('SELECT count(*) n FROM users').n,
+     plays:get('SELECT count(*) n FROM plays').n},catalog:builtins});
+  }
   if(req.method!=='POST')return reply(404,{error:'Introuvable.'});
   if(req.headers.origin&&new URL(req.headers.origin).host!==req.headers.host)return reply(403,{error:'Origine refusée.'});
   let chunks=[],size=0;for await(let chunk of req){size+=chunk.length;if(size>32*1024*1024)fail('Maximum 32 Mo.');chunks.push(chunk)}
@@ -180,6 +187,11 @@ async function handle(req,res){
    let last=get('SELECT created FROM messages WHERE user_id=? ORDER BY id DESC LIMIT 1',s.uid);
    if(last&&now()-last.created<2)fail('Attends un instant avant le prochain message.');
    run('INSERT INTO messages(user_id,text,created) VALUES(?,?,?)',s.uid,msg,now());
+  }else if(p==='/api/developer/draft'){
+   if(!isAdmin(s))fail('Accès administrateur requis.');
+   let title=String(d.title||'').trim(),details=String(d.details||'').trim();
+   if(!title||title.length>100||details.length>5000)fail('Ajoute un titre de 100 caractères maximum et une description de 5 000 caractères maximum.');
+   run('INSERT OR REPLACE INTO developer_draft VALUES(1,?,?,?)',title,details,now());
   }else if(p==='/api/admin/login'){
    if(!s.uid)fail('Connecte-toi d’abord.');
    let addr=req.socket.remoteAddress,attempt=get('SELECT * FROM attempts WHERE address=?',addr);
